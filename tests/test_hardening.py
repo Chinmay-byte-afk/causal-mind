@@ -30,3 +30,8 @@ def test_detect_rejects_non_finite_input():
     response = TestClient(app).post("/api/detect", content='{"values": [1, 2, NaN]}',
                                     headers={"content-type": "application/json"})
     assert response.status_code == 422
+
+
+def test_jaeger_self_calls_are_ignored():
+    from causalmind.connectors.jaeger import dependencies
+    assert dependencies(mock({"data": [{"parent": "api", "child": "api"}]}), 1) == []
