@@ -14,9 +14,16 @@ _RULES = [
     (re.compile(r"(?i)(password|token|api[_-]?key|secret)(\s*[=:]\s*)[^\s,;]+"), r"\1\2[REDACTED]"),
     (re.compile(r"\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b", re.I), "[EMAIL_REDACTED]"),
 ]
+_RULES += [
+    (re.compile(r'(?i)("(?:password|token|api[_-]?key|secret)"\s*:\s*)"[^"]*"'), r'\1"[REDACTED]"'),
+    (re.compile(r"\bAKIA[0-9A-Z]{16}\b"), "[AWS_KEY_REDACTED]"),
+    (re.compile(r"\beyJ[\w-]+\.[\w-]+\.[\w-]+"), "[JWT_REDACTED]"),
+    (re.compile(r"(?i)(\b[a-z][a-z0-9+.-]*://[^\s:/@]+:)[^\s@/]+@"), r"\1[REDACTED]@"),
+]
 
 def mask_text(value: str) -> str:
-    for pattern, replacement in _RULES:
+    # Structured secrets run before the broader e-mail rule.
+    for pattern, replacement in _RULES[::-1]:
         value = pattern.sub(replacement, value)
     return value
 

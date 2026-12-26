@@ -1,7 +1,7 @@
 import pytest
 import json
 from pathlib import Path
-from causalmind.core import Evidence, ReadOnlyGateway, Hypothesis, diagnose, investigate, robust_z_score, validate_citations
+from causalmind.core import Evidence, ReadOnlyGateway, Hypothesis, diagnose, investigate, robust_z_score, validate_citations, mask_text
 
 def test_write_refused():
     class P:
@@ -192,3 +192,12 @@ def test_temporal_score_uses_supporting_evidence_time():
 def test_robust_z_score_averages_middle_deviations_for_even_baseline():
     # baseline 1,2,4,8: median 3, deviations 1,1,2,5, MAD 1.5
     assert robust_z_score([1, 2, 4, 8, 6]) == pytest.approx(0.6745 * 3 / 1.5)
+
+@pytest.mark.parametrize("raw, secret", [
+    ('{"password": "hunter2"}', "hunter2"),
+    ("key AKIAABCDEFGHIJKLMNOP used", "AKIAABCDEFGHIJKLMNOP"),
+    ("jwt eyJhbGci.eyJzdWIi.c2lnbmF0dXJl", "eyJzdWIi"),
+    ("postgres://app:s3cr3t@db.internal/orders", "s3cr3t"),
+])
+def test_masking_covers_common_credential_shapes(raw, secret):
+    assert secret not in mask_text(raw)
