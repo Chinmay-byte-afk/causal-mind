@@ -11,6 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from causalmind.core import investigate
 from causalmind.detection import detect
 from causalmind.history import IncidentHistory
+from causalmind.live import router as live_router
 from causalmind.report import to_markdown
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -119,3 +120,5 @@ def detect_anomaly(payload: DetectionInput):
 @app.get("/api/incidents/{fixture_name}/report.md", response_class=PlainTextResponse)
 def markdown_report(fixture_name: str):
     return to_markdown(investigate(fixture(fixture_name), historical_records=history.all()))
+
+app.include_router(live_router)
