@@ -57,3 +57,7 @@ def test_markdown_has_timeline():
 def test_markdown_shows_confidence_band():
     report = investigate(fixture())
     assert f"/100, {report['confidence_band']}" in to_markdown(report)
+
+
+def test_markdown_lists_alternatives():
+    assert "## Alternatives considered" in to_markdown(investigate(fixture()))

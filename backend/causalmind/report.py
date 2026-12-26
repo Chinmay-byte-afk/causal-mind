@@ -19,6 +19,8 @@ def to_markdown(report: dict) -> str:
     lines += [f"- `{e['id']}` ({e['type']}, {e['component']}): {_line(e['finding'])}" for e in report["evidence"]]
     lines += ["", "## Contradicting evidence", ""]
     lines += [f"- `{e['id']}`: {_line(e['finding'])}" for e in report["evidence"] if e["stance"] == "contradicts"] or ["- None recorded"]
+    lines += ["", "## Alternatives considered", ""]
+    lines += [f"- {c['component']}: {c['score']}/100" for c in report["alternatives_considered"]] or ["- None"]
     lines += ["", "## Missing information", ""]
     lines += [f"- {item}" for item in report["missing_information"]]
     return "\n".join(lines) + "\n"
