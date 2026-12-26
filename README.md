@@ -8,7 +8,7 @@ The current release is a deterministic local demo. Its example telemetry is simu
 
 ## Working demo
 
-Open the [hosted GitHub Pages demo](https://chinmay-byte-afk.github.io/causal-mind/). Select **Database connection exhaustion** or **Insufficient evidence**, run the investigation, then inspect the timeline, dependency path, alternatives, evidence score and report. The UI loads the same JSON fixtures used by the backend. You can edit the input JSON and export JSON or Markdown reports.
+Open the [hosted GitHub Pages demo](https://chinmay-byte-afk.github.io/causal-mind/). Select **Database connection exhaustion**, **Bad release** or **Insufficient evidence**, run the investigation, then inspect the timeline, dependency path, alternatives, evidence score and report. The UI loads the same JSON fixtures used by the backend. You can edit the input JSON and export JSON or Markdown reports.
 
 ![CAUSALMIND evidence-first incident investigation flow](docs/assets/causalmind-evidence-flow.svg)
 
@@ -35,12 +35,41 @@ curl -X POST http://127.0.0.1:8000/api/incidents/insufficient-evidence/investiga
 
 The browser demo is also independently hosted as static files and runs its deterministic demonstration in the browser. The API provides the same fixture-backed investigation for local use.
 
+## Demo scenarios
+
+| Scenario | What it shows | Expected result |
+|---|---|---|
+| Database connection exhaustion | A saturated database pool slows checkout | `orders-db` is the probable contributor |
+| Bad release | Errors follow a pricing service release | `pricing-service` is the probable contributor |
+| Insufficient evidence | Too little data to support a cause | No root cause is named |
+
+## Incident history
+
+The API saves each investigation of a sample incident to a local file, `.data/history.json`. Running the same incident again replaces its old entry.
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/incidents/bad-release/investigate
+curl http://127.0.0.1:8000/api/history
+curl "http://127.0.0.1:8000/api/history?component=checkout-api"
+```
+
+Saved history does not change the confidence score yet.
+
+## Windows setup (Git Bash)
+
+```bash
+python -m venv .venv
+source .venv/Scripts/activate
+python -m pip install -r requirements.txt
+uvicorn app:app --app-dir backend --reload
+```
+
 ## What is implemented
 
-- Two clearly labelled, versioned JSON demo fixtures shared by the website and API.
+- Three clearly labelled, versioned JSON demo fixtures shared by the website and API.
 - Input validation for timestamps, evidence fields, stances, dependency edges and unique evidence IDs.
 - Deterministic metric, log, trace, change and dependency evidence workers with per-worker execution records. A missing evidence type is reported as unavailable.
-- Candidate ranking from temporal consistency, dependency path, direct supporting evidence, independent sources and historical support. Historical support is zero because no incident history store exists.
+- Candidate ranking from temporal consistency, dependency path, direct supporting evidence, independent sources and historical support. Historical support is zero because ranking does not yet use saved incident history.
 - A critic gate that rejects a candidate without supporting citations, a dependency path, or adequate score.
 - Explicit uncertainty, alternatives, score breakdown, missing information and a `not_verified` result.
 - A fixed-operation read-only gateway in the Python core. No mutation operation, shell execution, live provider call, credential or remediation capability is included.
@@ -48,7 +77,7 @@ The browser demo is also independently hosted as static files and runs its deter
 
 ## What is not implemented
 
-Prometheus, Loki, Jaeger and OpenTelemetry connections are not configured or verified. The Integrations API reports them as not configured. There is no live monitoring, LLM, LangGraph orchestration, persistent incident store, historical matching, calibrated confidence, or independent production evidence verification. Worker steps are deterministic functions over submitted fixture data; they are not autonomous AI agents.
+Prometheus, Loki, Jaeger and OpenTelemetry connections are not configured or verified. The Integrations API reports them as not configured. There is no live monitoring, LLM, LangGraph orchestration, database-backed incident store, historical matching, calibrated confidence, or independent production evidence verification. Worker steps are deterministic functions over submitted fixture data; they are not autonomous AI agents.
 
 Confidence is an engineering support score, not a probability. The initial weights are assumptions and have not been calibrated. A `probable` result is not `verified`; human review remains necessary.
 
