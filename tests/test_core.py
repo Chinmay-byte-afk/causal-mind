@@ -65,3 +65,10 @@ def test_http_api_serves_fixtures_and_reports_unconfigured_integrations():
     assert response.json()["root_cause"]["component"] == "orders-db"
     integrations = client.get("/api/integrations").json()["items"]
     assert all(item["status"] == "not_configured" for item in integrations)
+
+def test_bad_release_scenario_points_to_pricing_service():
+    report = investigate(load_fixture("bad-release"))
+    assert report["status"] == "probable"
+    assert report["root_cause"]["component"] == "pricing-service"
+    assert report["causal_chain"] == ["pricing-service", "checkout-api"]
+    assert "ev-change-01" in report["root_cause"]["evidence_ids"]
