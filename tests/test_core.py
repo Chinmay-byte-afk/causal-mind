@@ -233,3 +233,7 @@ def test_refused_operations_are_recorded():
     gateway = ReadOnlyGateway({})
     with pytest.raises(PermissionError): gateway.query("demo", "delete", {})
     assert gateway.denied == [{"source": "demo", "operation": "delete"}]
+
+def test_markdown_report_has_contradiction_section():
+    from causalmind.report import to_markdown
+    assert "## Contradicting evidence" in to_markdown(investigate(load_fixture("insufficient-evidence")))
