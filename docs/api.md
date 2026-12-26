@@ -39,3 +39,7 @@ Evidence `type` can be `metric`, `log`, `trace`, `change`, `dependency` or `hist
 ## Read-only boundary
 
 The investigation endpoint only validates and ranks supplied observations. It does not expose a provider write API, remediation action or arbitrary command execution. The standalone `ReadOnlyGateway` has a fixed list of read operations and rejects every other operation before provider access.
+
+## Telemetry connectors
+
+`causalmind.connectors` has GET-only readers for Prometheus, Loki and Jaeger. They are tested against mocked responses, are not yet wired into the API, and have not been run against live servers.
