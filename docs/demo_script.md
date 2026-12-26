@@ -1,27 +1,28 @@
-# CAUSALMIND browser demo script
+# CAUSALMIND browser demo walkthrough
 
-Estimated time is 3–4 minutes. Open the [hosted demo](https://chinmay-byte-afk.github.io/causal-mind/) in a browser. The starter records are simulated examples, and the page makes no external calls.
+The hosted demo uses simulated fixture data and makes no calls to telemetry providers. Select a scenario from the control beside **Run investigation**.
 
-## 1. Set up the investigation
+## Database connection exhaustion
 
-On Live Monitoring, point out the signal summary, four evidence items, and the read-only label. Select **Run investigation** to open the Investigation Center. Show the JSON input with its signal, evidence IDs, timestamps, sources, and dependency edges.
+1. Run **Database connection exhaustion**.
+2. In Investigation Center, inspect the signal, evidence, dependency records and the workflow summary.
+3. Open Causal Graph and follow the configured `orders-db → payment-api → checkout-api` path. The path records declared dependencies and does not establish causation by itself.
+4. Open Evidence & Alternatives. Inspect metric, log, trace and change records with their supporting or contradicting classifications.
+5. Open Diagnosis Report. The deterministic model reports `orders-db` as a probable contributor, with a support score that is not a probability. The result is not verified against live telemetry.
+6. Use either download control to export the report.
 
-## 2. Follow the evidence
+## Bad release
 
-Select **Investigate evidence**. The workflow panel validates the input, ranks components, and checks citations. Return to Live Monitoring to show the timeline and the 73/100 support score. Explain that the score is not a probability.
+1. Select **Bad release** and run the investigation.
+2. Inspect the pricing-service release, errors, 5xx increase and failed trace observations.
+3. Review the `pricing-service → checkout-api` dependency and the alternative inventory-service evidence.
+4. Check that `pricing-service` is reported as the probable contributor with evidence citations.
 
-## 3. Review the causal path
+## Insufficient evidence
 
-Open Causal Graph. The configured path runs from `storage-node` to `checkout-api`, with a downstream edge to `identity-api`. Explain that a dependency path supports an investigation but does not prove causation.
+1. Select **Insufficient evidence** and run the investigation.
+2. Confirm the result does not name a root cause because the fixture contains only one signal observation and no dependency path.
 
-## 4. Challenge the candidate
+## Local API history
 
-Open Verification Center. The leading candidate is `storage-node`, supported by `ev-001`. The critic notes that incident history and independent live corroboration are missing. Show the competing component rankings and the zero historical support.
-
-## 5. Export the report
-
-Open Diagnosis Reports and use the JSON or Markdown download controls. Explain that no remediation is applied. The approval package example stays blocked when a diagnosis is unsupported.
-
-## Scope statement
-
-This is an interactive no-key model using editable example or user-entered evidence. It does not connect to a live shop platform or telemetry service. The backend adapters and live data platform remain future implementation work.
+The FastAPI route that investigates a named fixture stores a summary in `.data/history.sqlite3`. The `/api/history` endpoint lists these entries and can filter by affected component. The static hosted page does not call this API, and stored history does not affect scoring.

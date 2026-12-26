@@ -30,6 +30,7 @@ Open the interactive API reference at `http://127.0.0.1:8000/docs`.
 ```bash
 curl http://127.0.0.1:8000/api/health
 curl -X POST http://127.0.0.1:8000/api/incidents/db-connection-exhaustion/investigate
+curl -X POST http://127.0.0.1:8000/api/incidents/bad-release/investigate
 curl -X POST http://127.0.0.1:8000/api/incidents/insufficient-evidence/investigate
 ```
 
@@ -45,7 +46,7 @@ The browser demo is also independently hosted as static files and runs its deter
 
 ## Incident history
 
-The API saves each investigation of a sample incident to a local file, `.data/history.json`. Running the same incident again replaces its old entry.
+The API saves each fixture investigation to a local SQLite file, `.data/history.sqlite3`. Running the same incident again updates its existing entry.
 
 ```bash
 curl -X POST http://127.0.0.1:8000/api/incidents/bad-release/investigate
@@ -72,12 +73,13 @@ uvicorn app:app --app-dir backend --reload
 - Candidate ranking from temporal consistency, dependency path, direct supporting evidence, independent sources and historical support. Historical support is zero because ranking does not yet use saved incident history.
 - A critic gate that rejects a candidate without supporting citations, a dependency path, or adequate score.
 - Explicit uncertainty, alternatives, score breakdown, missing information and a `not_verified` result.
-- A fixed-operation read-only gateway in the Python core. No mutation operation, shell execution, live provider call, credential or remediation capability is included.
+- A fixed-operation read-only gateway in the Python core. The demo API does not call live providers or expose infrastructure mutation operations.
+- A local SQLite investigation-history file, with listing and component filtering. It is not used in candidate scoring.
 - Browser interaction, evidence ledger, causal path display, report export, API endpoints and GitHub Pages deployment.
 
 ## What is not implemented
 
-Prometheus, Loki, Jaeger and OpenTelemetry connections are not configured or verified. The Integrations API reports them as not configured. There is no live monitoring, LLM, LangGraph orchestration, database-backed incident store, historical matching, calibrated confidence, or independent production evidence verification. Worker steps are deterministic functions over submitted fixture data; they are not autonomous AI agents.
+Prometheus, Loki, Jaeger and OpenTelemetry connections are not configured or verified. The Integrations API reports them as not configured. There is no live monitoring, LLM, LangGraph orchestration, relational incident store, history-based scoring, calibrated confidence, or independent production evidence verification. Worker steps are deterministic functions over submitted fixture data; they are not autonomous AI agents.
 
 Confidence is an engineering support score, not a probability. The initial weights are assumptions and have not been calibrated. A `probable` result is not `verified`; human review remains necessary.
 
@@ -86,11 +88,13 @@ Confidence is an engineering support score, not a probability. The initial weigh
 ```text
 backend/app.py                         FastAPI demo API
 backend/causalmind/core.py             validation, evidence workers and ranking
+backend/causalmind/history.py          local JSON investigation history
 docs/data/*.json                       shared demo scenario fixtures
 docs/index.html                        hosted interactive browser demo
 docs/security.md                       read-only boundary and limitations
 docs/design.md                         product and architecture notes
 tests/test_core.py                     scenario and security tests
+tests/test_history.py                  local history tests
 ```
 
 ## Test
