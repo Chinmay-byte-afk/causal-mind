@@ -1,4 +1,6 @@
 """Fetch a metric series from Prometheus."""
+import math
+
 import httpx
 
 
@@ -8,4 +10,5 @@ def series(client: httpx.Client, query: str, start: float, end: float, step: int
     result = response.json()["data"]["result"]
     if len(result) > 1:
         raise ValueError("query must return a single series")
-    return [float(value) for _, value in result[0]["values"]] if result else []
+    values = [float(value) for _, value in result[0]["values"]] if result else []
+    return [value for value in values if math.isfinite(value)]
