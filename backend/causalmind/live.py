@@ -10,6 +10,7 @@ import httpx
 from fastapi import APIRouter, HTTPException
 
 from .connectors.jaeger import dependencies
+from .connectors.loki import log_lines
 from .connectors.prometheus import series
 from .detection import detect
 
@@ -50,3 +51,11 @@ def live_detect(metric: str):
     with client_for("PROMETHEUS_URL") as client:
         values = guarded(lambda: series(client, METRICS[metric], end - 900, end))
     return {"metric": metric, **detect(values)}
+
+
+@router.get("/logs/errors")
+def live_error_logs():
+    end = time.time_ns()
+    with client_for("LOKI_URL") as client:
+        return {"items": guarded(lambda: log_lines(client, '{job=~".+"} |~ "(?i)error|timeout"',
+                                                   end - 900 * 10**9, end))}

@@ -40,3 +40,8 @@ def test_live_detection_flags_sustained_rise(monkeypatch):
 
 def test_unknown_metric_is_refused():
     assert TestClient(app).get("/api/live/detect/up").status_code == 404
+
+
+def test_live_logs_are_masked(monkeypatch):
+    fake(monkeypatch, {"data": {"result": [{"values": [["1", "token=abc123 error"]]}]}})
+    assert TestClient(app).get("/api/live/logs/errors").json()["items"] == ["token=[REDACTED] error"]
