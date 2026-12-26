@@ -11,7 +11,7 @@ def to_markdown(report: dict) -> str:
     lines = [f"# Incident {report['incident_id']}", "", report["summary"], "",
              f"- Status: {report['status']}",
              f"- Probable root cause: {root['component'] if root else 'undetermined'}",
-             f"- Evidence score: {report['confidence_score']}/100 (not a probability)",
+             f"- Evidence score: {report['confidence_score']}/100, {report['confidence_band']} (not a probability)",
              f"- Causal chain: {' -> '.join(report['causal_chain']) or 'not established'}",
              "", "## Timeline", ""]
     lines += [f"- {row['at']} {row['component']} (`{row['evidence_id']}`)" for row in report["timeline"]]
