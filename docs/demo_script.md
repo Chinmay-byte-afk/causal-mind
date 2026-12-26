@@ -1,6 +1,6 @@
 # CAUSALMIND browser demo script
 
-Estimated time is 3–4 minutes. Open the [hosted demo](https://soham24m.github.io/-IITM-FedEx-Hackathon/) in a browser. The starter records are simulated examples, and the page makes no external calls.
+Estimated time is 3–4 minutes. Open the [hosted demo](https://chinmay-byte-afk.github.io/causal-mind/) in a browser. The starter records are simulated examples, and the page makes no external calls.
 
 ## 1. Set up the investigation
 

@@ -8,7 +8,7 @@ The current release is a deterministic local demo. Its example telemetry is simu
 
 ## Working demo
 
-Open the [hosted GitHub Pages demo](https://soham24m.github.io/-IITM-FedEx-Hackathon/). Select **Database connection exhaustion** or **Insufficient evidence**, run the investigation, then inspect the timeline, dependency path, alternatives, evidence score and report. The UI loads the same JSON fixtures used by the backend. You can edit the input JSON and export JSON or Markdown reports.
+Open the [hosted GitHub Pages demo](https://chinmay-byte-afk.github.io/causal-mind/). Select **Database connection exhaustion** or **Insufficient evidence**, run the investigation, then inspect the timeline, dependency path, alternatives, evidence score and report. The UI loads the same JSON fixtures used by the backend. You can edit the input JSON and export JSON or Markdown reports.
 
 ![CAUSALMIND evidence-first incident investigation flow](docs/assets/causalmind-evidence-flow.svg)
 
