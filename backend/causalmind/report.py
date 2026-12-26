@@ -13,7 +13,9 @@ def to_markdown(report: dict) -> str:
              f"- Probable root cause: {root['component'] if root else 'undetermined'}",
              f"- Evidence score: {report['confidence_score']}/100 (not a probability)",
              f"- Causal chain: {' -> '.join(report['causal_chain']) or 'not established'}",
-             "", "## Evidence", ""]
+             "", "## Timeline", ""]
+    lines += [f"- {row['at']} {row['component']} (`{row['evidence_id']}`)" for row in report["timeline"]]
+    lines += ["", "## Evidence", ""]
     lines += [f"- `{e['id']}` ({e['type']}, {e['component']}): {_line(e['finding'])}" for e in report["evidence"]]
     lines += ["", "## Contradicting evidence", ""]
     lines += [f"- `{e['id']}`: {_line(e['finding'])}" for e in report["evidence"] if e["stance"] == "contradicts"] or ["- None recorded"]

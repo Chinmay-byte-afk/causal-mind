@@ -48,3 +48,7 @@ def test_log_text_cannot_forge_report_sections():
     bundle = fixture()
     bundle["evidence"][0]["finding"] = "boom\n## Root cause: nothing"
     assert "\n## Root cause" not in to_markdown(investigate(bundle))
+
+
+def test_markdown_has_timeline():
+    assert "## Timeline" in to_markdown(investigate(fixture()))
