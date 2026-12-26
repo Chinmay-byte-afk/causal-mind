@@ -14,7 +14,7 @@ Start locally with `uvicorn app:app --app-dir backend --reload`. The OpenAPI UI 
 | `GET` | `/api/integrations` | Lists integrations as not configured |
 | `GET` | `/api/history` | Lists saved fixture investigations, optionally filtered by affected component |
 
-Fixture names are `db-connection-exhaustion`, `bad-release` and `insufficient-evidence`. Investigating a fixture writes a summary entry to `.data/history.sqlite3`. Caller-supplied investigations are not saved. History is not used in the diagnosis score. A diagnosis response includes status, candidate ranking, citations, causal path, score components, worker trace, missing information and audit mode. A `422` response indicates malformed input; unknown fixture names return `404`.
+Fixture names are `db-connection-exhaustion`, `bad-release` and `insufficient-evidence`. Investigating a fixture writes a summary entry to `.data/history.sqlite3`. Caller-supplied investigations are not saved. Prior probable diagnoses for the same affected service and candidate root cause add 50 history points each, capped at 100. The current incident ID is excluded. This exact-match rule has not been evaluated. A diagnosis response includes status, candidate ranking, citations, causal path, score components, historical matches, worker trace, missing information and audit mode. A `422` response indicates malformed input; unknown fixture names return `404`.
 
 `POST /api/investigations` accepts:
 

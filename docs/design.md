@@ -11,7 +11,7 @@ checked-in evidence fixture -> schema and timestamp validation -> typed evidence
 
 `docs/data/` contains three shared fixtures: database connection exhaustion, a bad release, and a sparse signal that should remain undetermined. `backend/causalmind/core.py` validates their structure and timestamps, groups evidence by type, checks dependency paths, ranks upstream candidates and returns evidence IDs, alternatives and reasons. `backend/app.py` exposes the workflow through FastAPI. The Pages client loads the same JSON fixture files and runs its browser demonstration locally.
 
-The metric, log, trace, change and dependency workers are deterministic classification and validation steps. They are not independent LLM agents or live telemetry connectors. An absent evidence type is marked unavailable. The critic rejects an unsupported candidate; the report generator emits a `not_verified` result even when the support score is high.
+The metric, log, trace, change and dependency workers are deterministic classification and validation steps. They are not independent LLM agents or live telemetry connectors. An absent evidence type is marked unavailable. The critic rejects an unsupported candidate; the report generator emits a `not_verified` result even when the support score is high. The API can use exact matching against saved history. The static browser demo has no history connection and uses zero for `H`.
 
 ## Confidence model
 
@@ -23,9 +23,9 @@ The support score uses the initial weights from the project brief:
 - `D`: whether a declared dependency path reaches the affected component.
 - `E`: severity-weighted direct supporting evidence.
 - `I`: count of independent supporting sources, capped at two.
-- `H`: historical match. It is zero because saved local history is not yet part of scoring.
+- `H`: historical match. Each prior probable diagnosis for the same affected service and candidate root cause contributes 50 points, capped at 100. The current incident is excluded.
 
-Contradictory observations penalize the candidate. A candidate must have supporting evidence and a dependency path. The weights and score are uncalibrated engineering assumptions, not probabilities. A candidate with a score is not thereby verified.
+Contradictory observations penalize the candidate. A candidate must have supporting evidence and a dependency path. The historical match is an exact component match over a small local store. The weights and score are uncalibrated engineering assumptions, not probabilities. A candidate with a score is not thereby verified.
 
 ## Security design
 
@@ -37,6 +37,6 @@ This is not a production security certification. The API has no authentication, 
 
 1. Implement authenticated read-only Prometheus, Loki and Jaeger adapters with timeouts, connectivity checks and provider-side least privilege.
 2. Replace local JSON history with a transactional store and add source provenance, robust secret/PII handling and protected audit records.
-3. Implement connector-backed investigations and evaluate ranking against labelled incidents.
+3. Replace exact history matching with a versioned, evaluated similarity method and test ranking against labelled incidents.
 4. Add a stateful orchestration layer only where each worker has a tested contract and observable output.
 5. Expand the UI to show real provider state, filters and a graph interaction backed by the returned investigation.

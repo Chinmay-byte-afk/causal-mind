@@ -25,4 +25,4 @@ The hosted demo uses simulated fixture data and makes no calls to telemetry prov
 
 ## Local API history
 
-The FastAPI route that investigates a named fixture stores a summary in `.data/history.sqlite3`. The `/api/history` endpoint lists these entries and can filter by affected component. The static hosted page does not call this API, and stored history does not affect scoring.
+The FastAPI route that investigates a named fixture stores a summary in `.data/history.sqlite3`. The `/api/history` endpoint lists these entries and can filter by affected component. API investigations compare prior probable diagnoses for the same affected service and candidate root cause. The static hosted page uses a browser-local score and does not read this API history.

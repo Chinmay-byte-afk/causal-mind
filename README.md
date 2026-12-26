@@ -34,7 +34,7 @@ curl -X POST http://127.0.0.1:8000/api/incidents/bad-release/investigate
 curl -X POST http://127.0.0.1:8000/api/incidents/insufficient-evidence/investigate
 ```
 
-The browser demo is also independently hosted as static files and runs its deterministic demonstration in the browser. The API provides the same fixture-backed investigation for local use.
+The browser demo is also independently hosted as static files and runs its deterministic demonstration in the browser. Its history score stays at zero because the static page does not call the API. The local API can include matching saved history in its score.
 
 ## Demo scenarios
 
@@ -54,7 +54,7 @@ curl http://127.0.0.1:8000/api/history
 curl "http://127.0.0.1:8000/api/history?component=checkout-api"
 ```
 
-Saved history does not change the confidence score yet.
+Matching prior probable diagnoses for the same affected service contribute up to 100 points to the history component of the support score. The current match is exact on affected service and candidate root-cause component. It is a simple prototype rule and has not been evaluated against labelled incidents.
 
 ## Windows setup (Git Bash)
 
@@ -70,7 +70,7 @@ uvicorn app:app --app-dir backend --reload
 - Three clearly labelled, versioned JSON demo fixtures shared by the website and API.
 - Input validation for timestamps, evidence fields, stances, dependency edges and unique evidence IDs.
 - Deterministic metric, log, trace, change and dependency evidence workers with per-worker execution records. A missing evidence type is reported as unavailable.
-- Candidate ranking from temporal consistency, dependency path, direct supporting evidence, independent sources and historical support. Historical support is zero because ranking does not yet use saved incident history.
+- Candidate ranking from temporal consistency, dependency path, direct supporting evidence, independent sources and exact matching against prior probable diagnoses.
 - A critic gate that rejects a candidate without supporting citations, a dependency path, or adequate score.
 - Explicit uncertainty, alternatives, score breakdown, missing information and a `not_verified` result.
 - A fixed-operation read-only gateway in the Python core. The demo API does not call live providers or expose infrastructure mutation operations.
@@ -79,7 +79,7 @@ uvicorn app:app --app-dir backend --reload
 
 ## What is not implemented
 
-Prometheus, Loki, Jaeger and OpenTelemetry connections are not configured or verified. The Integrations API reports them as not configured. There is no live monitoring, LLM, LangGraph orchestration, relational incident store, history-based scoring, calibrated confidence, or independent production evidence verification. Worker steps are deterministic functions over submitted fixture data; they are not autonomous AI agents.
+Prometheus, Loki, Jaeger and OpenTelemetry connections are not configured or verified. The Integrations API reports them as not configured. There is no live monitoring, LLM, LangGraph orchestration, multi-user incident service, calibrated confidence, or independent production evidence verification. Worker steps are deterministic functions over submitted fixture data; they are not autonomous AI agents.
 
 Confidence is an engineering support score, not a probability. The initial weights are assumptions and have not been calibrated. A `probable` result is not `verified`; human review remains necessary.
 
