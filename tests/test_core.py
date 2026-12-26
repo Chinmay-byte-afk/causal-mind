@@ -201,3 +201,8 @@ def test_robust_z_score_averages_middle_deviations_for_even_baseline():
 ])
 def test_masking_covers_common_credential_shapes(raw, secret):
     assert secret not in mask_text(raw)
+
+def test_report_masks_credentials_in_evidence_source():
+    bundle = load_fixture("insufficient-evidence")
+    bundle["evidence"][0]["source"] = "https://reader:hunter2@logs.internal"
+    assert "hunter2" not in json.dumps(investigate(bundle))

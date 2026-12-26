@@ -193,6 +193,7 @@ def investigate(payload: dict[str, Any], historical_records: list[dict[str, Any]
     for item in raw:
         safe_item = dict(item)
         safe_item["finding"] = mask_text(safe_item["finding"])
+        safe_item["source"] = mask_text(str(safe_item["source"]))
         safe_item["digest"] = sha256(safe_item["finding"].encode()).hexdigest()
         safe_evidence.append(safe_item)
     return {"incident_id": incident_id, "status": status, "signal": safe_signal,
