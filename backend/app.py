@@ -12,7 +12,7 @@ from causalmind.history import IncidentHistory
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "docs" / "data"
-history = IncidentHistory(ROOT / ".data" / "history.json")
+history = IncidentHistory(ROOT / ".data" / "history.sqlite3")
 app = FastAPI(title="CAUSALMIND demo API", version="0.2.0",
               description="Fixture-backed evidence investigation. No production integrations or mutation tools.")
 

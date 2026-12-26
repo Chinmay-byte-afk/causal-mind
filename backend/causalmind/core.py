@@ -143,7 +143,7 @@ def investigate(payload: dict[str, Any]) -> dict[str, Any]:
                                for item in direct_items)
             direct = round(direct_total / len(direct_items))
         independent = min(100, len({item["source"] for item in relevant}) * 50)
-        historical = 0  # no history store is connected in this implementation
+        historical = 0  # local incident history is not used in scoring yet
         base = round(.25*temporal + .20*dependency + .20*direct + .20*independent + .15*historical)
         contradictions = [item for item in items if item.get("stance") == "contradicts"]
         score = max(0, base - min(60, 25*len(contradictions)))
@@ -165,12 +165,21 @@ def investigate(payload: dict[str, Any]) -> dict[str, Any]:
               "checks": ["evidence citations resolve", "dependency path exists", "contradictory evidence reviewed"]}
     workers.extend([{"worker": "Causal analyst", "status": "completed", "candidates_evaluated": len(ranked)}, critic,
                     {"worker": "Report generator", "status": "completed"}])
-    return {"incident_id": signal.get("incident_id", "demo-incident"), "status": status, "signal": signal,
+    safe_signal = dict(signal)
+    if isinstance(safe_signal.get("summary"), str):
+        safe_signal["summary"] = mask_text(safe_signal["summary"])
+    safe_evidence = []
+    for item in raw:
+        safe_item = dict(item)
+        safe_item["finding"] = mask_text(safe_item["finding"])
+        safe_item["digest"] = sha256(safe_item["finding"].encode()).hexdigest()
+        safe_evidence.append(safe_item)
+    return {"incident_id": signal.get("incident_id", payload.get("incident_id", "demo-incident")), "status": status, "signal": safe_signal,
             "summary": (f"Evidence supports {best['component']} as a probable upstream contributor; human review is required."
                         if supported else "Root cause could not be established with sufficient evidence."),
             "root_cause": root, "causal_chain": best["path"] if supported else [],
             "ranked_hypotheses": ranked,
-            "evidence": [{**item, "stance": item.get("stance", "neutral")} for item in raw],
+            "evidence": [{**item, "stance": item.get("stance", "neutral")} for item in safe_evidence],
             "confidence_score": best["score"] if supported else 0, "confidence_is_probability": False,
             "score_breakdown": best["breakdown"] if supported else None,
             "alternatives_considered": [candidate for candidate in ranked if candidate is not best],

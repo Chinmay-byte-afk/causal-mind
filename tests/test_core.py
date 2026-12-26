@@ -94,6 +94,16 @@ def test_api_rejects_unknown_evidence_types_and_extra_fields():
     payload["signal"]["unrecognized"] = "value"
     assert client.post("/api/investigations", json=payload).status_code == 422
 
+def test_fixture_investigation_appears_in_history_api():
+    from fastapi.testclient import TestClient
+    from app import app
+    client = TestClient(app)
+    result = client.post("/api/incidents/bad-release/investigate")
+    assert result.status_code == 200
+    history = client.get("/api/history", params={"component": "checkout-api"})
+    assert history.status_code == 200
+    assert any(item["incident_id"] == "INC-DEMO-003" for item in history.json()["items"])
+
 def test_bad_release_scenario_points_to_pricing_service():
     report = investigate(load_fixture("bad-release"))
     assert report["status"] == "probable"
@@ -110,6 +120,20 @@ def test_direct_score_uses_only_direct_supporting_evidence():
         "dependencies": [{"from": "database", "to": "api"}],
     })
     assert report["ranked_hypotheses"][0]["breakdown"]["direct"] == 0
+
+def test_investigation_report_masks_secret_and_email_text():
+    report = investigate({
+        "signal": {"component": "api", "observed_at": "2026-12-27T10:00:00Z",
+                   "summary": "Incident owner user@example.com; token=abc123"},
+        "evidence": [{"id": "ev-1", "type": "log", "source": "fixture", "component": "api",
+                      "observed_at": "2026-12-27T10:00:00Z", "finding": "password=hunter2 user@example.com"}],
+        "dependencies": [],
+    })
+    assert "user@example.com" not in report["signal"]["summary"]
+    assert "abc123" not in report["signal"]["summary"]
+    assert "hunter2" not in report["evidence"][0]["finding"]
+    assert "user@example.com" not in report["evidence"][0]["finding"]
+    assert len(report["evidence"][0]["digest"]) == 64
 
 def test_critic_rejection_does_not_hide_another_eligible_candidate():
     report = investigate({
