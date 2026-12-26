@@ -135,3 +135,7 @@ docker compose up --build
 ```
 
 The API is then available at http://127.0.0.1:8000/docs.
+
+## Optional live telemetry
+
+Set `PROMETHEUS_URL`, `LOKI_URL` or `JAEGER_URL` to enable the read-only `/api/live/` routes. See `.env.example` and `docs/api.md`. These routes are tested with mocked responses only.
