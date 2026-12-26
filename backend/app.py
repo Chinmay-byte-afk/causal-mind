@@ -109,8 +109,9 @@ def investigate_fixture(fixture_name: str):
 @app.get("/api/integrations")
 def integrations():
     return {"mode": "demo-fixture", "items": [
-        {"name": name, "status": "not_configured", "endpoint": None,
-         "available_data": [kind], "note": "Fixture data only; no external connection was attempted."}
+        {"name": name, "status": "configured" if configured(name) else "not_configured", "endpoint": None,
+         "available_data": [kind], "note": "URL set; reachability is not checked here." if configured(name)
+                 else "Fixture data only; no external connection was attempted."}
         for name, kind in (("Prometheus", "metrics"), ("Grafana Loki", "logs"),
                            ("Jaeger", "traces"), ("OpenTelemetry", "traces"))]}
 

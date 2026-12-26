@@ -52,3 +52,10 @@ def test_health_counts_configured_backends(monkeypatch):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv("LOKI_URL", "http://loki:3100")
     assert TestClient(app).get("/api/health").json()["providers_configured"] == 1
+
+
+def test_integrations_show_configured_backend_without_url(monkeypatch):
+    monkeypatch.setenv("JAEGER_URL", "http://secret-host:16686")
+    body = TestClient(app).get("/api/integrations")
+    status = {item["name"]: item["status"] for item in body.json()["items"]}
+    assert status["Jaeger"] == "configured" and "secret-host" not in body.text
