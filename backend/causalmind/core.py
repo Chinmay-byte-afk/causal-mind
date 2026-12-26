@@ -76,7 +76,7 @@ def robust_z_score(values: list[float]) -> float:
     baseline = sorted(values[:-1]); n = len(baseline)
     median = baseline[n // 2] if n % 2 else (baseline[n//2-1] + baseline[n//2]) / 2
     deviations = sorted(abs(x - median) for x in baseline)
-    mad = deviations[len(deviations)//2]
+    mad = ((deviations[(len(deviations) - 1) // 2] + deviations[len(deviations) // 2]) / 2)
     if mad == 0: return 0.0 if values[-1] == median else 10.0
     return 0.6745 * (values[-1] - median) / mad
 

@@ -188,3 +188,7 @@ def test_temporal_score_uses_supporting_evidence_time():
         "dependencies": [{"from": "db", "to": "api"}],
     })
     assert report["ranked_hypotheses"][0]["breakdown"]["temporal"] == 0
+
+def test_robust_z_score_averages_middle_deviations_for_even_baseline():
+    # baseline 1,2,4,8: median 3, deviations 1,1,2,5, MAD 1.5
+    assert robust_z_score([1, 2, 4, 8, 6]) == pytest.approx(0.6745 * 3 / 1.5)
