@@ -9,6 +9,8 @@ import time
 import httpx
 from fastapi import APIRouter, HTTPException
 
+from .connectors.jaeger import dependencies
+
 router = APIRouter(prefix="/api/live")
 
 
@@ -24,3 +26,9 @@ def guarded(call):
         return call()
     except (httpx.HTTPError, KeyError, ValueError) as exc:
         raise HTTPException(502, f"telemetry backend error: {type(exc).__name__}") from exc
+
+
+@router.get("/dependencies")
+def live_dependencies():
+    with client_for("JAEGER_URL") as client:
+        return {"items": guarded(lambda: dependencies(client, int(time.time() * 1000)))}

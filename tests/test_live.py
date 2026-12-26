@@ -25,3 +25,8 @@ def test_backend_failure_becomes_502():
     with pytest.raises(HTTPException) as error:
         live.guarded(fail)
     assert error.value.status_code == 502
+
+
+def test_dependencies_endpoint(monkeypatch):
+    fake(monkeypatch, {"data": [{"parent": "api", "child": "db"}]})
+    assert TestClient(app).get("/api/live/dependencies").json()["items"] == [{"from": "db", "to": "api"}]
