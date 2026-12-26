@@ -1,10 +1,11 @@
 """Local API for running the deterministic, read-only demo investigation."""
 from pathlib import Path
 import json
-from typing import Any
+from datetime import datetime
+from typing import Literal
 
 from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from causalmind.core import investigate
 from causalmind.history import IncidentHistory
@@ -15,12 +16,38 @@ history = IncidentHistory(ROOT / ".data" / "history.json")
 app = FastAPI(title="CAUSALMIND demo API", version="0.2.0",
               description="Fixture-backed evidence investigation. No production integrations or mutation tools.")
 
-class InvestigationInput(BaseModel):
-    mode: str = "supplied-bundle"
-    incident_id: str = "custom-incident"
-    signal: dict[str, Any]
-    evidence: list[dict[str, Any]] = Field(default_factory=list)
-    dependencies: list[dict[str, Any]] = Field(default_factory=list)
+class RequestModel(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+class SignalInput(RequestModel):
+    incident_id: str | None = Field(default=None, min_length=1, max_length=128)
+    component: str = Field(min_length=1, max_length=128)
+    observed_at: datetime
+    summary: str = Field(min_length=1, max_length=2000)
+    severity: Literal["low", "medium", "high", "critical"] | None = None
+
+class EvidenceInput(RequestModel):
+    id: str = Field(min_length=1, max_length=128)
+    type: Literal["metric", "log", "trace", "change", "dependency", "history"]
+    source: str = Field(min_length=1, max_length=256)
+    component: str = Field(min_length=1, max_length=128)
+    observed_at: datetime
+    finding: str = Field(min_length=1, max_length=10000)
+    stance: Literal["supports", "contradicts", "neutral", "insufficient"] = "neutral"
+    severity: int = Field(default=50, ge=0, le=100)
+    direct: bool = False
+
+class DependencyInput(RequestModel):
+    from_component: str = Field(alias="from", min_length=1, max_length=128)
+    to_component: str = Field(alias="to", min_length=1, max_length=128)
+    kind: str | None = Field(default=None, max_length=128)
+
+class InvestigationInput(RequestModel):
+    mode: Literal["demo", "supplied-bundle"] = "supplied-bundle"
+    incident_id: str | None = Field(default=None, min_length=1, max_length=128)
+    signal: SignalInput
+    evidence: list[EvidenceInput] = Field(default_factory=list, max_length=500)
+    dependencies: list[DependencyInput] = Field(default_factory=list, max_length=1000)
 
 def fixture(name: str) -> dict[str, Any]:
     path = FIXTURES / f"{name}.json"
@@ -48,7 +75,10 @@ def get_incident(fixture_name: str):
 @app.post("/api/investigations")
 def run_investigation(payload: InvestigationInput):
     try:
-        return investigate(payload.model_dump())
+        bundle = payload.model_dump(mode="json", by_alias=True)
+        if payload.incident_id and not bundle["signal"].get("incident_id"):
+            bundle["signal"]["incident_id"] = payload.incident_id
+        return investigate(bundle)
     except (ValueError, TypeError, KeyError) as exc:
         raise HTTPException(422, str(exc)) from exc
 

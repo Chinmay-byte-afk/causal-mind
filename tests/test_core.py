@@ -66,9 +66,66 @@ def test_http_api_serves_fixtures_and_reports_unconfigured_integrations():
     integrations = client.get("/api/integrations").json()["items"]
     assert all(item["status"] == "not_configured" for item in integrations)
 
+def test_api_uses_top_level_incident_id_when_signal_id_is_missing():
+    from fastapi.testclient import TestClient
+    from app import app
+    client = TestClient(app)
+    response = client.post("/api/investigations", json={
+        "incident_id": "INC-CUSTOM",
+        "signal": {"component": "payment-api", "observed_at": "2026-12-27T10:00:00Z", "summary": "Latency increased"},
+        "evidence": [],
+        "dependencies": [],
+    })
+    assert response.status_code == 200
+    assert response.json()["incident_id"] == "INC-CUSTOM"
+
+def test_api_rejects_unknown_evidence_types_and_extra_fields():
+    from fastapi.testclient import TestClient
+    from app import app
+    client = TestClient(app)
+    payload = {
+        "signal": {"component": "payment-api", "observed_at": "2026-12-27T10:00:00Z", "summary": "Latency increased"},
+        "evidence": [{"id": "ev-1", "type": "shell", "source": "x", "component": "db",
+                      "observed_at": "2026-12-27T09:00:00Z", "finding": "x"}],
+        "dependencies": [],
+    }
+    assert client.post("/api/investigations", json=payload).status_code == 422
+    payload["evidence"] = []
+    payload["signal"]["unrecognized"] = "value"
+    assert client.post("/api/investigations", json=payload).status_code == 422
+
 def test_bad_release_scenario_points_to_pricing_service():
     report = investigate(load_fixture("bad-release"))
     assert report["status"] == "probable"
     assert report["root_cause"]["component"] == "pricing-service"
     assert report["causal_chain"] == ["pricing-service", "checkout-api"]
     assert "ev-change-01" in report["root_cause"]["evidence_ids"]
+
+def test_direct_score_uses_only_direct_supporting_evidence():
+    report = investigate({
+        "signal": {"component": "api", "observed_at": "2026-12-27T10:00:00Z"},
+        "evidence": [{"id": "ev-1", "type": "metric", "source": "fixture", "component": "database",
+                      "observed_at": "2026-12-27T09:59:00Z", "finding": "Pool pressure", "stance": "supports",
+                      "severity": 90, "direct": False}],
+        "dependencies": [{"from": "database", "to": "api"}],
+    })
+    assert report["ranked_hypotheses"][0]["breakdown"]["direct"] == 0
+
+def test_critic_rejection_does_not_hide_another_eligible_candidate():
+    report = investigate({
+        "signal": {"component": "api", "observed_at": "2026-12-27T10:00:00Z"},
+        "evidence": [
+            {"id": "a1", "type": "metric", "source": "metrics-a", "component": "bad-db",
+             "observed_at": "2026-12-27T09:50:00Z", "finding": "High saturation", "stance": "supports", "severity": 100, "direct": True},
+            {"id": "a2", "type": "log", "source": "logs-a", "component": "bad-db",
+             "observed_at": "2026-12-27T09:52:00Z", "finding": "Timeouts", "stance": "supports", "severity": 100, "direct": True},
+            {"id": "a3", "type": "trace", "source": "traces-a", "component": "bad-db",
+             "observed_at": "2026-12-27T09:55:00Z", "finding": "No database delay in affected traces", "stance": "contradicts", "severity": 90, "direct": True},
+            {"id": "b1", "type": "change", "source": "deployments-b", "component": "release-service",
+             "observed_at": "2026-12-27T09:58:00Z", "finding": "Recent release", "stance": "supports", "severity": 80, "direct": False},
+        ],
+        "dependencies": [{"from": "bad-db", "to": "api"}, {"from": "release-service", "to": "api"}],
+    })
+    assert report["ranked_hypotheses"][0]["component"] == "bad-db"
+    assert report["root_cause"]["component"] == "release-service"
+    assert report["status"] == "probable"

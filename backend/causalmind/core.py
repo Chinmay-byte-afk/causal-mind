@@ -136,7 +136,12 @@ def investigate(payload: dict[str, Any]) -> dict[str, Any]:
         temporal = 100 if first <= _time(signal_time) else 0
         dependency = 100 if path else 0
         relevant = [item for item in items if item.get("stance", "neutral") == "supports"]
-        direct = round(sum(max(0, min(100, int(item.get("severity", 50)))) for item in relevant) / len(relevant)) if relevant else 0
+        direct_items = [item for item in relevant if item.get("direct", False)]
+        direct = 0
+        if direct_items:
+            direct_total = sum(max(0, min(100, int(item.get("severity", 50))))
+                               for item in direct_items)
+            direct = round(direct_total / len(direct_items))
         independent = min(100, len({item["source"] for item in relevant}) * 50)
         historical = 0  # no history store is connected in this implementation
         base = round(.25*temporal + .20*dependency + .20*direct + .20*independent + .15*historical)
@@ -148,8 +153,10 @@ def investigate(payload: dict[str, Any]) -> dict[str, Any]:
                        "path": path, "evidence_ids": [item["id"] for item in relevant],
                        "contradictions": [item["id"] for item in contradictions]})
     ranked.sort(key=lambda row: (-row["score"], row["component"]))
-    best = ranked[0] if ranked else None
-    supported = bool(best and best["path"] and best["evidence_ids"] and best["score"] >= 40 and not best["contradictions"])
+    best = next((candidate for candidate in ranked
+                 if candidate["path"] and candidate["evidence_ids"]
+                 and candidate["score"] >= 40 and not candidate["contradictions"]), None)
+    supported = best is not None
     root = ({"component": best["component"], "claim": f"{best['component']} is a probable upstream contributor to the observed signal.",
              "evidence_ids": best["evidence_ids"]} if supported else None)
     status = "probable" if supported else "insufficient_evidence"
@@ -166,7 +173,7 @@ def investigate(payload: dict[str, Any]) -> dict[str, Any]:
             "evidence": [{**item, "stance": item.get("stance", "neutral")} for item in raw],
             "confidence_score": best["score"] if supported else 0, "confidence_is_probability": False,
             "score_breakdown": best["breakdown"] if supported else None,
-            "alternatives_considered": ranked[1:],
+            "alternatives_considered": [candidate for candidate in ranked if candidate is not best],
             "contradictions": best["contradictions"] if supported else [],
             "missing_information": (["Live provider observations and independent corroboration", "Connected incident history"]
                                     if supported else ["Direct supporting metric, log, or trace evidence", "A supported dependency path", "Independent corroboration"]),
