@@ -206,3 +206,9 @@ def test_report_masks_credentials_in_evidence_source():
     bundle = load_fixture("insufficient-evidence")
     bundle["evidence"][0]["source"] = "https://reader:hunter2@logs.internal"
     assert "hunter2" not in json.dumps(investigate(bundle))
+
+def test_detect_endpoint_reports_sustained_incident():
+    from fastapi.testclient import TestClient
+    from app import app
+    response = TestClient(app).post("/api/detect", json={"values": [10, 11, 10, 12, 11, 10, 60, 65]})
+    assert response.json()["status"] == "incident"

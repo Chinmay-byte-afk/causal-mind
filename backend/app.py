@@ -8,6 +8,7 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
 from causalmind.core import investigate
+from causalmind.detection import detect
 from causalmind.history import IncidentHistory
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -48,6 +49,11 @@ class InvestigationInput(RequestModel):
     signal: SignalInput
     evidence: list[EvidenceInput] = Field(default_factory=list, max_length=500)
     dependencies: list[DependencyInput] = Field(default_factory=list, max_length=1000)
+
+class DetectionInput(RequestModel):
+    values: list[float] = Field(min_length=1, max_length=10000)
+    threshold: float = Field(default=3.5, gt=0)
+    sustain: int = Field(default=2, ge=1, le=100)
 
 def fixture(name: str) -> dict[str, Any]:
     path = FIXTURES / f"{name}.json"
@@ -103,3 +109,7 @@ def integrations():
 def list_history(component: str | None = None):
     items = history.for_component(component) if component else history.all()
     return {"items": items, "total": len(items)}
+
+@app.post("/api/detect")
+def detect_anomaly(payload: DetectionInput):
+    return detect(payload.values, payload.threshold, payload.sustain)

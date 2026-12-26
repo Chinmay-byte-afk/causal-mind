@@ -11,6 +11,7 @@ Start locally with `uvicorn app:app --app-dir backend --reload`. The OpenAPI UI 
 | `GET` | `/api/incidents/{fixture_name}` | Returns the raw fixture evidence |
 | `POST` | `/api/incidents/{fixture_name}/investigate` | Runs deterministic investigation over a fixture |
 | `POST` | `/api/investigations` | Runs against a caller supplied evidence bundle |
+| `POST` | `/api/detect` | Classifies a metric series as `incident`, `false_alarm`, `normal` or `insufficient_data` |
 | `GET` | `/api/integrations` | Lists integrations as not configured |
 | `GET` | `/api/history` | Lists saved fixture investigations, optionally filtered by affected component |
 
