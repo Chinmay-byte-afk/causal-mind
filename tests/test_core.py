@@ -217,3 +217,8 @@ def test_report_timeline_is_in_time_order():
     report = investigate(load_fixture("bad-release"))
     times = [row["at"] for row in report["timeline"]]
     assert times == sorted(times) and len(times) == len(report["evidence"])
+
+@pytest.mark.parametrize("score, band", [(85, "strong"), (84, "probable"), (64, "weak"), (39, "insufficient")])
+def test_confidence_band_boundaries(score, band):
+    from causalmind.core import confidence_band
+    assert confidence_band(score) == band

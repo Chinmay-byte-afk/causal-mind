@@ -101,6 +101,13 @@ def _path(edges: list[dict[str, str]], start: str, end: str) -> list[str] | None
                 seen.add(edge["to"]); queue.append((edge["to"], path + [edge["to"]]))
     return None
 
+def confidence_band(score: int) -> str:
+    """Provisional, uncalibrated reading of the evidence support score."""
+    if score >= 85: return "strong"
+    if score >= 65: return "probable"
+    if score >= 40: return "weak"
+    return "insufficient"
+
 def investigate(payload: dict[str, Any], historical_records: list[dict[str, Any]] | None = None) -> dict[str, Any]:
     """Run observable deterministic workers on a validated evidence bundle."""
     signal, raw, edges = payload.get("signal"), payload.get("evidence"), payload.get("dependencies")
@@ -205,6 +212,7 @@ def investigate(payload: dict[str, Any], historical_records: list[dict[str, Any]
             "timeline": sorted(({"at": e["observed_at"], "component": e["component"], "evidence_id": e["id"]}
                                 for e in safe_evidence), key=lambda row: _time(row["at"])),
             "confidence_score": best["score"] if supported else 0, "confidence_is_probability": False,
+            "confidence_band": confidence_band(best["score"] if supported else 0),
             "score_breakdown": best["breakdown"] if supported else None,
             "alternatives_considered": [candidate for candidate in ranked if candidate is not best],
             "historical_matches": best["historical_incident_ids"] if supported else [],
