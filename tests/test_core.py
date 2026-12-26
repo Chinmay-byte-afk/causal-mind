@@ -228,3 +228,8 @@ def test_markdown_report_cites_evidence():
     from app import app
     text = TestClient(app).get("/api/incidents/bad-release/report.md").text
     assert "pricing-service" in text and "`ev-change-01`" in text
+
+def test_refused_operations_are_recorded():
+    gateway = ReadOnlyGateway({})
+    with pytest.raises(PermissionError): gateway.query("demo", "delete", {})
+    assert gateway.denied == [{"source": "demo", "operation": "delete"}]

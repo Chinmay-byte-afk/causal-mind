@@ -57,10 +57,11 @@ class ReadOnlyGateway:
     ALLOWED = {"metrics", "logs", "traces", "pipeline_runs", "changes", "metadata"}
 
     def __init__(self, providers: dict[str, Any]):
-        self._providers, self.audit = providers, []
+        self._providers, self.audit, self.denied = providers, [], []
 
     def query(self, source: str, operation: str, params: dict[str, Any]):
         if operation not in self.ALLOWED or source not in self._providers:
+            self.denied.append({"source": source, "operation": operation})
             raise PermissionError("operation is not allowlisted")
         self.audit.append({"source": source, "operation": operation})
         return self._providers[source].read(operation, params)
