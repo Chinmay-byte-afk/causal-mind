@@ -135,3 +135,10 @@ def markdown_report(fixture_name: str):
     return to_markdown(investigate(fixture(fixture_name), historical_records=history.all()))
 
 app.include_router(live_router)
+
+@app.get("/api/history/{incident_id}")
+def history_entry(incident_id: str):
+    for entry in history.all():
+        if entry["incident_id"] == incident_id:
+            return entry
+    raise HTTPException(404, "Unknown incident")

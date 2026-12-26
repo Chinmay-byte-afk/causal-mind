@@ -61,3 +61,10 @@ def test_markdown_shows_confidence_band():
 
 def test_markdown_lists_alternatives():
     assert "## Alternatives considered" in to_markdown(investigate(fixture()))
+
+
+def test_history_entry_lookup():
+    client = TestClient(app)
+    client.post("/api/incidents/bad-release/investigate")
+    assert client.get("/api/history/INC-DEMO-003").json()["incident_id"] == "INC-DEMO-003"
+    assert client.get("/api/history/nope").status_code == 404
