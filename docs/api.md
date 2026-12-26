@@ -42,4 +42,10 @@ The investigation endpoint only validates and ranks supplied observations. It do
 
 ## Telemetry connectors
 
-`causalmind.connectors` has GET-only readers for Prometheus, Loki and Jaeger. They are tested against mocked responses, are not yet wired into the API, and have not been run against live servers.
+`causalmind.connectors` has GET-only readers for Prometheus, Loki and Jaeger. They are tested against mocked responses, are exposed under `/api/live/` when `PROMETHEUS_URL`, `LOKI_URL` or `JAEGER_URL` is set. They have not been run against live servers.
+
+| Method | Route |
+| --- | --- |
+| `GET` | `/api/live/dependencies` |
+| `GET` | `/api/live/detect/{error_rate or latency_p95}` |
+| `GET` | `/api/live/logs/errors` |
