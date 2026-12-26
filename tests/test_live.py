@@ -45,3 +45,10 @@ def test_unknown_metric_is_refused():
 def test_live_logs_are_masked(monkeypatch):
     fake(monkeypatch, {"data": {"result": [{"values": [["1", "token=abc123 error"]]}]}})
     assert TestClient(app).get("/api/live/logs/errors").json()["items"] == ["token=[REDACTED] error"]
+
+
+def test_health_counts_configured_backends(monkeypatch):
+    for name in ("PROMETHEUS_URL", "LOKI_URL", "JAEGER_URL"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("LOKI_URL", "http://loki:3100")
+    assert TestClient(app).get("/api/health").json()["providers_configured"] == 1

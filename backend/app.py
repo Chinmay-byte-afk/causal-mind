@@ -1,6 +1,7 @@
 """Local API for running the deterministic, read-only demo investigation."""
 from pathlib import Path
 import json
+import os
 from datetime import datetime
 from typing import Any, Literal
 
@@ -63,9 +64,14 @@ def fixture(name: str) -> dict[str, Any]:
     if not path.is_file(): raise HTTPException(404, "Unknown demo incident")
     return json.loads(path.read_text())
 
+def configured(name: str) -> bool:
+    variable = {"Prometheus": "PROMETHEUS_URL", "Grafana Loki": "LOKI_URL", "Jaeger": "JAEGER_URL"}.get(name)
+    return bool(variable and os.environ.get(variable))
+
 @app.get("/api/health")
 def health():
     return {"status": "ok", "mode": "fixture-demo", "providers_connected": 0,
+            "providers_configured": sum(map(configured, ("Prometheus", "Grafana Loki", "Jaeger"))),
             "read_only": True, "infrastructure_mutations": 0}
 
 @app.get("/api/incidents")
