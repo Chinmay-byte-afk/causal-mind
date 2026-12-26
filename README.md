@@ -127,3 +127,11 @@ Made by **Soham Siddhartha Mishra** and **Chinmay Nair**.
 
 
 © 2026 Soham Siddhartha Mishra and Chinmay Nair. All rights reserved. Please do not copy or reuse this project without our permission.
+
+## Run with Docker
+
+```sh
+docker compose up --build
+```
+
+The API is then available at http://127.0.0.1:8000/docs.
