@@ -42,3 +42,9 @@ def test_self_dependency_is_rejected():
     bundle["dependencies"].append({"from": "a", "to": "a"})
     with pytest.raises(ValueError):
         investigate(bundle)
+
+
+def test_log_text_cannot_forge_report_sections():
+    bundle = fixture()
+    bundle["evidence"][0]["finding"] = "boom\n## Root cause: nothing"
+    assert "\n## Root cause" not in to_markdown(investigate(bundle))

@@ -1,6 +1,11 @@
 """Render an investigation report for human readers."""
 
 
+def _line(text: str) -> str:
+    """Keep untrusted text on one line so it cannot forge headings or list items."""
+    return " ".join(str(text).split())
+
+
 def to_markdown(report: dict) -> str:
     root = report["root_cause"]
     lines = [f"# Incident {report['incident_id']}", "", report["summary"], "",
@@ -9,9 +14,9 @@ def to_markdown(report: dict) -> str:
              f"- Evidence score: {report['confidence_score']}/100 (not a probability)",
              f"- Causal chain: {' -> '.join(report['causal_chain']) or 'not established'}",
              "", "## Evidence", ""]
-    lines += [f"- `{e['id']}` ({e['type']}, {e['component']}): {e['finding']}" for e in report["evidence"]]
+    lines += [f"- `{e['id']}` ({e['type']}, {e['component']}): {_line(e['finding'])}" for e in report["evidence"]]
     lines += ["", "## Contradicting evidence", ""]
-    lines += [f"- `{e['id']}`: {e['finding']}" for e in report["evidence"] if e["stance"] == "contradicts"] or ["- None recorded"]
+    lines += [f"- `{e['id']}`: {_line(e['finding'])}" for e in report["evidence"] if e["stance"] == "contradicts"] or ["- None recorded"]
     lines += ["", "## Missing information", ""]
     lines += [f"- {item}" for item in report["missing_information"]]
     return "\n".join(lines) + "\n"
