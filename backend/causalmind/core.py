@@ -94,7 +94,7 @@ def _path(edges: list[dict[str, str]], start: str, end: str) -> list[str] | None
                 seen.add(edge["to"]); queue.append((edge["to"], path + [edge["to"]]))
     return None
 
-def investigate(payload: dict[str, Any]) -> dict[str, Any]:
+def investigate(payload: dict[str, Any], historical_records: list[dict[str, Any]] | None = None) -> dict[str, Any]:
     """Run observable deterministic workers on a validated evidence bundle."""
     signal, raw, edges = payload.get("signal"), payload.get("evidence"), payload.get("dependencies")
     if not isinstance(signal, dict) or not isinstance(raw, list) or not isinstance(edges, list):
@@ -113,6 +113,8 @@ def investigate(payload: dict[str, Any]) -> dict[str, Any]:
     for edge in edges:
         if not isinstance(edge, dict) or not edge.get("from") or not edge.get("to"):
             raise ValueError("Each dependency requires from and to")
+    historical_records = historical_records or []
+    incident_id = signal.get("incident_id", payload.get("incident_id", "demo-incident"))
 
     # Real local workers classify the evidence by declared type and return a trace.
     workers = []
@@ -132,8 +134,10 @@ def investigate(payload: dict[str, Any]) -> dict[str, Any]:
     for component in components:
         items = [item for item in raw if item["component"] == component]
         path = _path(edges, component, target)
-        first = min((_time(item["observed_at"]) for item in items), default=_time(signal_time))
-        temporal = 100 if first <= _time(signal_time) else 0
+        supporting_times = [_time(item["observed_at"]) for item in items
+                            if item.get("stance", "neutral") == "supports"]
+        first_support = min(supporting_times, default=None)
+        temporal = 100 if first_support is not None and first_support <= _time(signal_time) else 0
         dependency = 100 if path else 0
         relevant = [item for item in items if item.get("stance", "neutral") == "supports"]
         direct_items = [item for item in relevant if item.get("direct", False)]
@@ -143,7 +147,12 @@ def investigate(payload: dict[str, Any]) -> dict[str, Any]:
                                for item in direct_items)
             direct = round(direct_total / len(direct_items))
         independent = min(100, len({item["source"] for item in relevant}) * 50)
-        historical = 0  # local incident history is not used in scoring yet
+        matches = [record for record in historical_records
+                   if record.get("incident_id") != incident_id
+                   and record.get("component") == target
+                   and record.get("root_cause") == component
+                   and record.get("status") == "probable"]
+        historical = min(100, 50 * len(matches))
         base = round(.25*temporal + .20*dependency + .20*direct + .20*independent + .15*historical)
         contradictions = [item for item in items if item.get("stance") == "contradicts"]
         score = max(0, base - min(60, 25*len(contradictions)))
@@ -151,7 +160,8 @@ def investigate(payload: dict[str, Any]) -> dict[str, Any]:
                        "breakdown": {"temporal": temporal, "dependency": dependency, "direct": direct,
                                      "independent": independent, "history": historical},
                        "path": path, "evidence_ids": [item["id"] for item in relevant],
-                       "contradictions": [item["id"] for item in contradictions]})
+                       "contradictions": [item["id"] for item in contradictions],
+                       "historical_incident_ids": [item["incident_id"] for item in matches]})
     ranked.sort(key=lambda row: (-row["score"], row["component"]))
     best = next((candidate for candidate in ranked
                  if candidate["path"] and candidate["evidence_ids"]
@@ -165,6 +175,10 @@ def investigate(payload: dict[str, Any]) -> dict[str, Any]:
               "checks": ["evidence citations resolve", "dependency path exists", "contradictory evidence reviewed"]}
     workers.extend([{"worker": "Causal analyst", "status": "completed", "candidates_evaluated": len(ranked)}, critic,
                     {"worker": "Report generator", "status": "completed"}])
+    history_worker = next(worker for worker in workers if worker["worker"] == "History analyst")
+    if historical_records:
+        history_worker.update(status="completed", records_examined=len(historical_records),
+                              matching_incidents=sum(len(candidate["historical_incident_ids"]) for candidate in ranked))
     safe_signal = dict(signal)
     if isinstance(safe_signal.get("summary"), str):
         safe_signal["summary"] = mask_text(safe_signal["summary"])
@@ -174,7 +188,7 @@ def investigate(payload: dict[str, Any]) -> dict[str, Any]:
         safe_item["finding"] = mask_text(safe_item["finding"])
         safe_item["digest"] = sha256(safe_item["finding"].encode()).hexdigest()
         safe_evidence.append(safe_item)
-    return {"incident_id": signal.get("incident_id", payload.get("incident_id", "demo-incident")), "status": status, "signal": safe_signal,
+    return {"incident_id": incident_id, "status": status, "signal": safe_signal,
             "summary": (f"Evidence supports {best['component']} as a probable upstream contributor; human review is required."
                         if supported else "Root cause could not be established with sufficient evidence."),
             "root_cause": root, "causal_chain": best["path"] if supported else [],
@@ -183,6 +197,7 @@ def investigate(payload: dict[str, Any]) -> dict[str, Any]:
             "confidence_score": best["score"] if supported else 0, "confidence_is_probability": False,
             "score_breakdown": best["breakdown"] if supported else None,
             "alternatives_considered": [candidate for candidate in ranked if candidate is not best],
+            "historical_matches": best["historical_incident_ids"] if supported else [],
             "contradictions": best["contradictions"] if supported else [],
             "missing_information": (["Live provider observations and independent corroboration", "Connected incident history"]
                                     if supported else ["Direct supporting metric, log, or trace evidence", "A supported dependency path", "Independent corroboration"]),

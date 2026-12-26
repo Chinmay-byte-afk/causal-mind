@@ -104,6 +104,15 @@ def test_fixture_investigation_appears_in_history_api():
     assert history.status_code == 200
     assert any(item["incident_id"] == "INC-DEMO-003" for item in history.json()["items"])
 
+def test_api_uses_matching_prior_diagnosis_in_history_score():
+    from fastapi.testclient import TestClient
+    from app import app, history
+    history.record({"incident_id": "INC-OLDER-HISTORY-TEST", "signal": {"component": "payment-api"},
+                    "status": "probable", "root_cause": {"component": "orders-db"}, "confidence_score": 82})
+    report = TestClient(app).post("/api/incidents/db-connection-exhaustion/investigate").json()
+    assert report["score_breakdown"]["history"] >= 50
+    assert "INC-OLDER-HISTORY-TEST" in report["historical_matches"]
+
 def test_bad_release_scenario_points_to_pricing_service():
     report = investigate(load_fixture("bad-release"))
     assert report["status"] == "probable"
@@ -153,3 +162,29 @@ def test_critic_rejection_does_not_hide_another_eligible_candidate():
     assert report["ranked_hypotheses"][0]["component"] == "bad-db"
     assert report["root_cause"]["component"] == "release-service"
     assert report["status"] == "probable"
+
+def test_history_only_adds_support_for_a_prior_matching_incident():
+    bundle = load_fixture("db-connection-exhaustion")
+    history = [{"incident_id": "INC-OLDER", "component": "payment-api", "root_cause": "orders-db", "status": "probable"}]
+    report = investigate(bundle, historical_records=history)
+    candidate = next(item for item in report["ranked_hypotheses"] if item["component"] == "orders-db")
+    assert candidate["breakdown"]["history"] == 50
+    assert report["historical_matches"] == ["INC-OLDER"]
+
+def test_current_incident_is_excluded_from_its_own_history_score():
+    bundle = load_fixture("db-connection-exhaustion")
+    history = [{"incident_id": "INC-DEMO-001", "component": "payment-api", "root_cause": "orders-db", "status": "probable"}]
+    report = investigate(bundle, historical_records=history)
+    candidate = next(item for item in report["ranked_hypotheses"] if item["component"] == "orders-db")
+    assert candidate["breakdown"]["history"] == 0
+
+def test_temporal_score_uses_supporting_evidence_time():
+    report = investigate({
+        "signal": {"component": "api", "observed_at": "2026-12-27T10:00:00Z"},
+        "evidence": [{"id": "ev-1", "type": "metric", "source": "fixture", "component": "db",
+                      "observed_at": "2026-12-27T09:00:00Z", "finding": "Neutral baseline", "stance": "neutral"},
+                     {"id": "ev-2", "type": "log", "source": "fixture", "component": "db",
+                      "observed_at": "2026-12-27T10:01:00Z", "finding": "Late timeout", "stance": "supports", "direct": True}],
+        "dependencies": [{"from": "db", "to": "api"}],
+    })
+    assert report["ranked_hypotheses"][0]["breakdown"]["temporal"] == 0

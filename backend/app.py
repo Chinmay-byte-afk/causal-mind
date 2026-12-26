@@ -78,14 +78,14 @@ def run_investigation(payload: InvestigationInput):
         bundle = payload.model_dump(mode="json", by_alias=True)
         if payload.incident_id and not bundle["signal"].get("incident_id"):
             bundle["signal"]["incident_id"] = payload.incident_id
-        return investigate(bundle)
+        return investigate(bundle, historical_records=history.all())
     except (ValueError, TypeError, KeyError) as exc:
         raise HTTPException(422, str(exc)) from exc
 
 @app.post("/api/incidents/{fixture_name}/investigate")
 def investigate_fixture(fixture_name: str):
     try:
-        report = investigate(fixture(fixture_name))
+        report = investigate(fixture(fixture_name), historical_records=history.all())
         history.record(report)
         return report
     except (ValueError, TypeError, KeyError) as exc:
