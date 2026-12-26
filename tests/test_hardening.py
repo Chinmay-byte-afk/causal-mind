@@ -24,3 +24,9 @@ def test_prometheus_nan_samples_are_dropped():
     from causalmind.connectors.prometheus import series
     body = {"data": {"result": [{"values": [[1, "NaN"], [2, "+Inf"], [3, "4"]]}]}}
     assert series(mock(body), "q", 0, 1) == [4.0]
+
+
+def test_detect_rejects_non_finite_input():
+    response = TestClient(app).post("/api/detect", content='{"values": [1, 2, NaN]}',
+                                    headers={"content-type": "application/json"})
+    assert response.status_code == 422

@@ -6,8 +6,9 @@ from datetime import datetime
 from typing import Any, Literal
 
 from fastapi import FastAPI, HTTPException, Query
-from fastapi.responses import PlainTextResponse
-from pydantic import BaseModel, ConfigDict, Field
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse, PlainTextResponse
+from pydantic import BaseModel, ConfigDict, Field, FiniteFloat
 
 from causalmind.core import investigate
 from causalmind.detection import detect
@@ -20,6 +21,11 @@ FIXTURES = ROOT / "docs" / "data"
 history = IncidentHistory(ROOT / ".data" / "history.sqlite3")
 app = FastAPI(title="CAUSALMIND demo API", version="0.2.0",
               description="Fixture-backed evidence investigation. No production integrations or mutation tools.")
+
+@app.exception_handler(RequestValidationError)
+def invalid_request(request, exc: RequestValidationError):
+    errors = [{"loc": list(e["loc"]), "msg": e["msg"]} for e in exc.errors()]
+    return JSONResponse({"detail": errors}, status_code=422)
 
 class RequestModel(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -55,7 +61,7 @@ class InvestigationInput(RequestModel):
     dependencies: list[DependencyInput] = Field(default_factory=list, max_length=1000)
 
 class DetectionInput(RequestModel):
-    values: list[float] = Field(min_length=1, max_length=10000)
+    values: list[FiniteFloat] = Field(min_length=1, max_length=10000)
     threshold: float = Field(default=3.5, gt=0)
     sustain: int = Field(default=2, ge=1, le=100)
 
