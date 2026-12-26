@@ -7,9 +7,11 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
 from causalmind.core import investigate
+from causalmind.history import IncidentHistory
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "docs" / "data"
+history = IncidentHistory(ROOT / ".data" / "history.json")
 app = FastAPI(title="CAUSALMIND demo API", version="0.2.0",
               description="Fixture-backed evidence investigation. No production integrations or mutation tools.")
 
@@ -53,7 +55,9 @@ def run_investigation(payload: InvestigationInput):
 @app.post("/api/incidents/{fixture_name}/investigate")
 def investigate_fixture(fixture_name: str):
     try:
-        return investigate(fixture(fixture_name))
+        report = investigate(fixture(fixture_name))
+        history.record(report)
+        return report
     except (ValueError, TypeError, KeyError) as exc:
         raise HTTPException(422, str(exc)) from exc
 
@@ -64,3 +68,8 @@ def integrations():
          "available_data": [kind], "note": "Fixture data only; no external connection was attempted."}
         for name, kind in (("Prometheus", "metrics"), ("Grafana Loki", "logs"),
                            ("Jaeger", "traces"), ("OpenTelemetry", "traces"))]}
+
+@app.get("/api/history")
+def list_history(component: str | None = None):
+    items = history.for_component(component) if component else history.all()
+    return {"items": items, "total": len(items)}
