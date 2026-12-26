@@ -10,6 +10,8 @@ import httpx
 from fastapi import APIRouter, HTTPException
 
 from .connectors.jaeger import dependencies
+from .connectors.prometheus import series
+from .detection import detect
 
 router = APIRouter(prefix="/api/live")
 
@@ -32,3 +34,19 @@ def guarded(call):
 def live_dependencies():
     with client_for("JAEGER_URL") as client:
         return {"items": guarded(lambda: dependencies(client, int(time.time() * 1000)))}
+
+
+METRICS = {
+    "error_rate": 'sum(rate(http_requests_total{status=~"5.."}[1m]))',
+    "latency_p95": "histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket[1m])))",
+}
+
+
+@router.get("/detect/{metric}")
+def live_detect(metric: str):
+    if metric not in METRICS:
+        raise HTTPException(404, "Unknown metric")
+    end = time.time()
+    with client_for("PROMETHEUS_URL") as client:
+        values = guarded(lambda: series(client, METRICS[metric], end - 900, end))
+    return {"metric": metric, **detect(values)}

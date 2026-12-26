@@ -30,3 +30,13 @@ def test_backend_failure_becomes_502():
 def test_dependencies_endpoint(monkeypatch):
     fake(monkeypatch, {"data": [{"parent": "api", "child": "db"}]})
     assert TestClient(app).get("/api/live/dependencies").json()["items"] == [{"from": "db", "to": "api"}]
+
+
+def test_live_detection_flags_sustained_rise(monkeypatch):
+    values = [[i, str(v)] for i, v in enumerate([1, 2, 1, 2, 1, 2, 40, 45])]
+    fake(monkeypatch, {"data": {"result": [{"values": values}]}})
+    assert TestClient(app).get("/api/live/detect/error_rate").json()["status"] == "incident"
+
+
+def test_unknown_metric_is_refused():
+    assert TestClient(app).get("/api/live/detect/up").status_code == 404
