@@ -128,6 +128,8 @@ def investigate(payload: dict[str, Any], historical_records: list[dict[str, Any]
     for edge in edges:
         if not isinstance(edge, dict) or not edge.get("from") or not edge.get("to"):
             raise ValueError("Each dependency requires from and to")
+        if edge["from"] == edge["to"]:
+            raise ValueError("A component cannot depend on itself")
     historical_records = historical_records or []
     incident_id = signal.get("incident_id", payload.get("incident_id", "demo-incident"))
 

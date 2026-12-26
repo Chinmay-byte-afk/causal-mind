@@ -35,3 +35,10 @@ def test_detect_rejects_non_finite_input():
 def test_jaeger_self_calls_are_ignored():
     from causalmind.connectors.jaeger import dependencies
     assert dependencies(mock({"data": [{"parent": "api", "child": "api"}]}), 1) == []
+
+
+def test_self_dependency_is_rejected():
+    bundle = fixture()
+    bundle["dependencies"].append({"from": "a", "to": "a"})
+    with pytest.raises(ValueError):
+        investigate(bundle)
