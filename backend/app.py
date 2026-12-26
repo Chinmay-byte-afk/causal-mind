@@ -4,7 +4,7 @@ import json
 from datetime import datetime
 from typing import Any, Literal
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -108,9 +108,9 @@ def integrations():
                            ("Jaeger", "traces"), ("OpenTelemetry", "traces"))]}
 
 @app.get("/api/history")
-def list_history(component: str | None = None):
+def list_history(component: str | None = None, limit: int = Query(default=100, ge=1, le=500)):
     items = history.for_component(component) if component else history.all()
-    return {"items": items, "total": len(items)}
+    return {"items": items[-limit:], "total": len(items)}
 
 @app.post("/api/detect")
 def detect_anomaly(payload: DetectionInput):
