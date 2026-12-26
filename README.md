@@ -121,6 +121,5 @@ The diagram above describes a planned architecture. It is not a claim that those
 
 Made by **Soham Siddhartha Mishra** and **Chinmay Nair**.
 
-This is our team's own work, building on our [earlier FedEx hackathon project](https://github.com/soham24m/-IITM-FedEx-Hackathon). Third-party libraries belong to their respective authors.
 
 © 2026 Soham Siddhartha Mishra and Chinmay Nair. All rights reserved. Please do not copy or reuse this project without our permission.
