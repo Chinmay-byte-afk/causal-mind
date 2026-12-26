@@ -212,3 +212,8 @@ def test_detect_endpoint_reports_sustained_incident():
     from app import app
     response = TestClient(app).post("/api/detect", json={"values": [10, 11, 10, 12, 11, 10, 60, 65]})
     assert response.json()["status"] == "incident"
+
+def test_report_timeline_is_in_time_order():
+    report = investigate(load_fixture("bad-release"))
+    times = [row["at"] for row in report["timeline"]]
+    assert times == sorted(times) and len(times) == len(report["evidence"])

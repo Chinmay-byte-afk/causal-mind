@@ -202,6 +202,8 @@ def investigate(payload: dict[str, Any], historical_records: list[dict[str, Any]
             "root_cause": root, "causal_chain": best["path"] if supported else [],
             "ranked_hypotheses": ranked,
             "evidence": [{**item, "stance": item.get("stance", "neutral")} for item in safe_evidence],
+            "timeline": sorted(({"at": e["observed_at"], "component": e["component"], "evidence_id": e["id"]}
+                                for e in safe_evidence), key=lambda row: _time(row["at"])),
             "confidence_score": best["score"] if supported else 0, "confidence_is_probability": False,
             "score_breakdown": best["breakdown"] if supported else None,
             "alternatives_considered": [candidate for candidate in ranked if candidate is not best],
