@@ -5,11 +5,13 @@ from datetime import datetime
 from typing import Any, Literal
 
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from causalmind.core import investigate
 from causalmind.detection import detect
 from causalmind.history import IncidentHistory
+from causalmind.report import to_markdown
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "docs" / "data"
@@ -113,3 +115,7 @@ def list_history(component: str | None = None):
 @app.post("/api/detect")
 def detect_anomaly(payload: DetectionInput):
     return detect(payload.values, payload.threshold, payload.sustain)
+
+@app.get("/api/incidents/{fixture_name}/report.md", response_class=PlainTextResponse)
+def markdown_report(fixture_name: str):
+    return to_markdown(investigate(fixture(fixture_name), historical_records=history.all()))

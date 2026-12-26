@@ -222,3 +222,9 @@ def test_report_timeline_is_in_time_order():
 def test_confidence_band_boundaries(score, band):
     from causalmind.core import confidence_band
     assert confidence_band(score) == band
+
+def test_markdown_report_cites_evidence():
+    from fastapi.testclient import TestClient
+    from app import app
+    text = TestClient(app).get("/api/incidents/bad-release/report.md").text
+    assert "pricing-service" in text and "`ev-change-01`" in text
