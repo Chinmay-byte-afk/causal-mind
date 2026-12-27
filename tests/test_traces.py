@@ -25,3 +25,8 @@ def test_trace_evidence_counts_only_its_own_component():
     from causalmind.evidence_builder import trace_evidence
     item = trace_evidence("db", [(1_000_000, "db"), (2_000_000, "web")])
     assert item["finding"].startswith("1 failed") and trace_evidence("mail", []) is None
+
+
+def test_simulator_traces_point_at_the_database(monkeypatch):
+    monkeypatch.setenv("FAULT", "database")
+    assert failure_origins(TestClient(simulator), "web", 0, 1)[0][1] == "database"

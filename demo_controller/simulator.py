@@ -43,3 +43,15 @@ def logs(query: str):
         first = int((time.time() - ONSET["database"]) * 1e9)
         lines = [[str(first + i * 10**9), "error: connection pool exhausted"] for i in range(4)]
     return {"data": {"result": [{"values": lines}]}}
+
+
+@app.get("/api/traces")
+def traces(service: str, start: int, end: int, limit: int = 100):
+    if not faulty("database"):
+        return {"data": []}
+    chain = ["web", "payments", "database"]
+    first = int((time.time() - ONSET["database"]) * 1e6)
+    spans = [{"spanID": name, "processID": name, "startTime": first,
+              "references": [{"refType": "CHILD_OF", "spanID": chain[i - 1]}] if i else [],
+              "tags": [{"key": "error", "value": True}]} for i, name in enumerate(chain)]
+    return {"data": [{"spans": spans, "processes": {n: {"serviceName": n} for n in chain}}]}
