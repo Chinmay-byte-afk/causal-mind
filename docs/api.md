@@ -55,3 +55,8 @@ The investigation endpoint only validates and ranks supplied observations. It do
 The live diagnosis also reads Jaeger traces and credits a failure to the deepest failed span.
 
 The live diagnosis expects a `service` label on Prometheus metrics and Loki streams. Severity values are heuristics and have not been calibrated.
+
+## Report for supplied evidence
+
+`POST /api/investigations/report.md` takes the same JSON as `POST /api/investigations`
+and returns a Markdown report. Nothing is saved to history.

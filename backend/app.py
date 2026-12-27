@@ -105,6 +105,11 @@ def run_investigation(payload: InvestigationInput):
     except (ValueError, TypeError, KeyError) as exc:
         raise HTTPException(422, str(exc)) from exc
 
+@app.post("/api/investigations/report.md", response_class=PlainTextResponse)
+def supplied_report(payload: InvestigationInput):
+    """Investigate supplied evidence and return a report people can share."""
+    return to_markdown(run_investigation(payload))
+
 @app.post("/api/incidents/{fixture_name}/investigate")
 def investigate_fixture(fixture_name: str):
     try:
