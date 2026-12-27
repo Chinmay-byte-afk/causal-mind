@@ -15,6 +15,7 @@ from causalmind.detection import detect
 from causalmind.history import IncidentHistory
 from causalmind.live import router as live_router
 from causalmind.report import to_markdown
+from causalmind.summary import router as summary_router
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "docs" / "data"
@@ -136,6 +137,7 @@ def markdown_report(fixture_name: str):
 
 app.state.history = history
 app.include_router(live_router)
+app.include_router(summary_router)
 
 @app.get("/api/history/{incident_id}")
 def history_entry(incident_id: str):
