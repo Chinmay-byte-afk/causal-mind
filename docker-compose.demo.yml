@@ -10,3 +10,5 @@ services:
       PROMETHEUS_URL: http://simulator:9000
       LOKI_URL: http://simulator:9000
       JAEGER_URL: http://simulator:9000
+    depends_on:
+      - simulator
