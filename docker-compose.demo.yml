@@ -1,0 +1,12 @@
+# docker compose -f docker-compose.yml -f docker-compose.demo.yml up --build
+services:
+  simulator:
+    build: .
+    command: ["uvicorn", "demo_controller.simulator:app", "--host", "0.0.0.0", "--port", "9000"]
+    environment:
+      FAULT: ${FAULT:-database}
+  api:
+    environment:
+      PROMETHEUS_URL: http://simulator:9000
+      LOKI_URL: http://simulator:9000
+      JAEGER_URL: http://simulator:9000
