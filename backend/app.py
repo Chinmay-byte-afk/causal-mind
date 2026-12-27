@@ -2,7 +2,7 @@
 from pathlib import Path
 import json
 import os
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any, Literal
 
 from fastapi import FastAPI, HTTPException, Query
@@ -130,8 +130,11 @@ def integrations():
                            ("Jaeger", "traces"), ("OpenTelemetry", "traces"))]}
 
 @app.get("/api/history")
-def list_history(component: str | None = None, status: str | None = None, limit: int = Query(default=100, ge=1, le=500)):
+def list_history(component: str | None = None, status: str | None = None, since: datetime | None = None, limit: int = Query(default=100, ge=1, le=500)):
     items = history.for_component(component) if component else history.all()
+    if since:
+        start = since if since.tzinfo else since.replace(tzinfo=timezone.utc)
+        items = [item for item in items if datetime.fromisoformat(item["recorded_at"]) >= start]
     if status:
         items = [item for item in items if item["status"] == status]
     return {"items": items[-limit:], "total": len(items)}
