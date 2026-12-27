@@ -35,3 +35,10 @@ def test_summary_endpoint(monkeypatch):
     monkeypatch.setattr(app.state.history, "all", lambda: [record("web")])
     body = TestClient(app).get("/api/summary").json()
     assert body["total"] == 1 and body["components"][0]["component"] == "web"
+
+
+def test_history_page_is_served():
+    response = TestClient(app).get("/history")
+    assert response.status_code == 200
+    assert "Incident history" in response.text
+    assert "/api/summary" in response.text

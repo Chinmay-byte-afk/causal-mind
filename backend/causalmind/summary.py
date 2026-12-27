@@ -1,7 +1,9 @@
 """Summarise stored investigations so repeat offenders are easy to see."""
 from collections import Counter
+from pathlib import Path
 
 from fastapi import APIRouter, Request
+from fastapi.responses import FileResponse
 
 router = APIRouter()
 
@@ -41,3 +43,8 @@ def summarise(records: list[dict]) -> dict:
 @router.get("/api/summary")
 def history_summary(request: Request):
     return summarise(request.app.state.history.all())
+
+
+@router.get("/history", include_in_schema=False)
+def history_page():
+    return FileResponse(Path(__file__).with_name("history.html"), media_type="text/html")

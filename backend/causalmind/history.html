@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CAUSALMIND | Incident history</title>
+<style>
+  body { margin: 0 auto; max-width: 900px; padding: 24px; font: 15px/1.5 system-ui, sans-serif;
+         background: #f5f6f4; color: #17221d; }
+  h1 { margin-bottom: 4px; }
+  .muted { color: #68746e; }
+  .table-wrap { overflow-x: auto; background: #fff; border: 1px solid #e3e7e4; border-radius: 10px; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #e3e7e4; }
+  th { font-size: 12px; text-transform: uppercase; color: #68746e; }
+  button { font: inherit; border: 1px solid #1769d2; border-radius: 6px; background: #eaf2ff;
+           color: #1769d2; padding: 2px 10px; cursor: pointer; }
+</style>
+</head>
+<body>
+<h1>Incident history</h1>
+<p class="muted" id="status" role="status">Loading…</p>
+
+<h2>Services</h2>
+<div class="table-wrap">
+  <table>
+    <thead><tr><th>Service</th><th>Incidents</th><th>Diagnosed</th><th>Average score</th><th>Usual cause</th></tr></thead>
+    <tbody id="services"></tbody>
+  </table>
+</div>
+
+<h2 id="recent-title">Recent investigations</h2>
+<p><button id="all" hidden>Show all services</button></p>
+<div class="table-wrap">
+  <table>
+    <thead><tr><th>Incident</th><th>Service</th><th>Result</th><th>Root cause</th><th>Score</th></tr></thead>
+    <tbody id="recent"></tbody>
+  </table>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+
+function addRow(body, cells) {
+  const row = body.insertRow();
+  for (const value of cells) {
+    const cell = row.insertCell();
+    if (value instanceof Node) cell.append(value);
+    else cell.textContent = value ?? "–";
+  }
+}
+
+async function getJson(url) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(url + " returned " + response.status);
+  return response.json();
+}
+
+async function showRecent(component) {
+  const query = component ? "?component=" + encodeURIComponent(component) : "";
+  const history = await getJson("/api/history" + query);
+  $("recent").replaceChildren();
+  $("all").hidden = !component;
+  $("recent-title").textContent = component ? "Investigations for " + component : "Recent investigations";
+  for (const item of history.items.slice().reverse()) {
+    addRow($("recent"), [item.incident_id, item.component, item.status.replaceAll("_", " "),
+                         item.root_cause, item.confidence_score]);
+  }
+}
+
+async function load() {
+  const summary = await getJson("/api/summary");
+  for (const row of summary.components) {
+    const name = document.createElement("button");
+    name.textContent = row.component;
+    name.onclick = () => showRecent(row.component).catch(showError);
+    const cause = row.root_causes[0];
+    addRow($("services"), [name, row.incidents, row.diagnosed, row.average_score,
+                           cause ? cause.component + " (" + cause.count + ")" : null]);
+  }
+  await showRecent();
+  $("status").textContent = summary.total
+    ? summary.total + " investigations stored on this machine."
+    : "No investigations yet. Run one, then reload this page.";
+}
+
+function showError(error) {
+  $("status").textContent = "Could not load history: " + error.message;
+}
+
+$("all").onclick = () => showRecent().catch(showError);
+load().catch(showError);
+</script>
+</body>
+</html>
