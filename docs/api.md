@@ -52,4 +52,6 @@ The investigation endpoint only validates and ranks supplied observations. It do
 | `GET` | `/api/live/logs/errors` |
 | `POST` | `/api/live/investigate/{service}` |
 
+The live diagnosis also reads Jaeger traces and credits a failure to the deepest failed span.
+
 The live diagnosis expects a `service` label on Prometheus metrics and Loki streams. Severity values are heuristics and have not been calibrated.
