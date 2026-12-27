@@ -41,6 +41,8 @@ def backend(rising):
         path, params = request.url.path, str(request.url.params)
         if path == "/api/dependencies":
             return httpx.Response(200, json={"data": [{"parent": "web", "child": "db"}]})
+        if path == "/api/traces":
+            return httpx.Response(200, json={"data": []})
         if "loki" in path:
             found = [["1000000000", "connection timeout"]] if "db" in params and rising else []
             return httpx.Response(200, json={"data": {"result": [{"values": found}]}})

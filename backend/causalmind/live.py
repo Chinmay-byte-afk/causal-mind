@@ -10,12 +10,12 @@ import time
 import httpx
 from fastapi import APIRouter, HTTPException, Request
 
-from .connectors.jaeger import dependencies
+from .connectors.jaeger import dependencies, failure_origins
 from .connectors.loki import log_entries, log_lines
 from .connectors.prometheus import points, series
 from .core import investigate
 from .detection import detect
-from .evidence_builder import log_evidence, metric_evidence, upstream
+from .evidence_builder import log_evidence, metric_evidence, trace_evidence, upstream
 from .report import to_markdown
 
 router = APIRouter(prefix="/api/live")
@@ -78,13 +78,16 @@ def live_investigate(component: str, request: Request):
             client_for("LOKI_URL") as loki:
         edges = guarded(lambda: dependencies(jaeger, int(end * 1000)))
         evidence = []
+        origins = guarded(lambda: failure_origins(jaeger, component, int((end - 900) * 1e6),
+                                                  int(end * 1e6)))
         for name in upstream(edges, component)[:20]:
             query = f'sum(rate(http_requests_total{{service="{name}",status=~"5.."}}[1m]))'
             metric = metric_evidence(name, guarded(lambda: points(prometheus, query, end - 900, end)))
             logs = log_evidence(name, guarded(lambda: log_entries(
                 loki, f'{{service="{name}"}} |~ "(?i)error|timeout"',
                 int((end - 900) * 1e9), int(end * 1e9))))
-            evidence += [item for item in (metric, logs) if item]
+            traced = trace_evidence(name, origins)
+            evidence += [item for item in (metric, logs, traced) if item]
     signal = next((e for e in evidence if e["component"] == component
                    and e["type"] == "metric" and e["stance"] == "supports"), None)
     if signal is None:

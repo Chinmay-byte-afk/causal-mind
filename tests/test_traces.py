@@ -30,3 +30,11 @@ def test_trace_evidence_counts_only_its_own_component():
 def test_simulator_traces_point_at_the_database(monkeypatch):
     monkeypatch.setenv("FAULT", "database")
     assert failure_origins(TestClient(simulator), "web", 0, 1)[0][1] == "database"
+
+
+def test_live_diagnosis_cites_trace_evidence(monkeypatch):
+    monkeypatch.setenv("FAULT", "database")
+    monkeypatch.setattr(live, "client_for", lambda _: TestClient(simulator))
+    report = TestClient(app).post("/api/live/investigate/web").json()
+    assert report["root_cause"]["component"] == "database"
+    assert "trace-database" in report["root_cause"]["evidence_ids"]
