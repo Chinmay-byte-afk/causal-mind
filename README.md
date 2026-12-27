@@ -1,8 +1,8 @@
-# CAUSALMIND
+# Causal Mind
 
 ### Beyond Detection. Into Diagnosis.
 
-CAUSALMIND is an evidence-first incident investigation prototype. It takes an abnormal service signal, examines supplied metric, log, trace, dependency and change observations, compares candidate upstream causes, and produces a cited report. If the evidence does not support a causal path, it returns **insufficient evidence**.
+Causal Mind is an evidence-first incident investigation prototype. It takes an abnormal service signal, examines supplied metric, log, trace, dependency and change observations, compares candidate upstream causes, and produces a cited report. If the evidence does not support a causal path, it returns **insufficient evidence**.
 
 The current release is a deterministic local demo. Its example telemetry is simulated fixture data. It is not connected to production monitoring, does not use an LLM, and cannot change infrastructure.
 
