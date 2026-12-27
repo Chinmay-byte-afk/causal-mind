@@ -25,3 +25,9 @@ def test_live_diagnosis_is_saved_to_history(monkeypatch):
     report = run(monkeypatch, "database")
     saved = TestClient(app).get(f"/api/history/{report['incident_id']}").json()
     assert saved["root_cause"] == "database"
+
+
+def test_earlier_live_incidents_raise_the_history_score(monkeypatch):
+    run(monkeypatch, "database")
+    monkeypatch.setattr(live.time, "time", lambda start=live.time.time(): start + 5)
+    assert run(monkeypatch, "database")["score_breakdown"]["history"] > 0

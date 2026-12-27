@@ -90,7 +90,8 @@ def live_investigate(component: str, request: Request):
         return {"status": "no_incident", "component": component, "evidence": evidence}
     report = investigate({"signal": {"component": component, "observed_at": signal["observed_at"],
                                      "incident_id": f"live-{component}-{int(end)}"},
-                          "evidence": evidence, "dependencies": edges})
+                          "evidence": evidence, "dependencies": edges},
+                         historical_records=request.app.state.history.all())
     request.app.state.history.record(report)
     report["audit"] = {"mode": "live-read-only", "infrastructure_mutations": 0}
     return report
