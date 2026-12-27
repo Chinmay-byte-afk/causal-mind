@@ -43,3 +43,13 @@ def log_evidence(component: str, entries: list[tuple[int, str]]) -> dict | None:
     return {"id": f"log-{component}", "type": "log", "source": "loki", "component": component,
             "observed_at": iso(at / 1e9), "finding": f"{len(entries)} error lines, first: {line[:200]}",
             "stance": "supports", "severity": min(100, 40 + 10 * len(entries)), "direct": True}
+
+
+def trace_evidence(component: str, origins: list[tuple[int, str]]) -> dict | None:
+    times = [at for at, service in origins if service == component]
+    if not times:
+        return None
+    return {"id": f"trace-{component}", "type": "trace", "source": "jaeger", "component": component,
+            "observed_at": iso(times[0] / 1e6),
+            "finding": f"{len(times)} failed traces start in {component}",
+            "stance": "supports", "severity": min(100, 40 + 10 * len(times)), "direct": True}
