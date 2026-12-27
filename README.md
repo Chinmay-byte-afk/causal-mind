@@ -150,3 +150,33 @@ curl -X POST http://127.0.0.1:8000/api/live/investigate/web
 The telemetry comes from a simulator, so the data is synthetic. It injects a database
 connection fault; the diagnosis should trace `database -> payments -> web`.
 Start with `FAULT=none` to see a healthy platform.
+
+## Incident history
+
+Every fixture or live investigation is saved locally in `.data/history.sqlite3`.
+Start the API, then open <http://localhost:8000/history>.
+
+| Address | What it gives you |
+| --- | --- |
+| `GET /history` | Web page with services, usual causes and recent results |
+| `GET /api/history` | Stored investigations as JSON |
+| `GET /api/history/{incident_id}` | One stored investigation |
+| `GET /api/summary` | Counts, average score and root causes per service |
+| `GET /api/summary.md` | The same summary as a Markdown digest |
+| `GET /api/history.csv` | All records as a spreadsheet file |
+
+`/api/history` accepts these filters, which can be combined:
+
+- `component=web` for one service.
+- `status=probable` or `status=insufficient_evidence` for one kind of result.
+- `since=2026-12-27T00:00:00` for records saved from that time, read as UTC.
+- `limit=20` for only the newest records.
+
+For example, to see one service's probable results, then save every record:
+
+```bash
+curl "http://localhost:8000/api/history?component=web&status=probable"
+curl -o incidents.csv http://localhost:8000/api/history.csv
+```
+
+There is no sign-in, so keep this API on a machine or network you trust.
