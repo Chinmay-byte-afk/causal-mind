@@ -139,3 +139,14 @@ The API is then available at http://127.0.0.1:8000/docs.
 ## Optional live telemetry
 
 Set `PROMETHEUS_URL`, `LOKI_URL` or `JAEGER_URL` to enable the read-only `/api/live/` routes. See `.env.example` and `docs/api.md`. These routes are tested with mocked responses only.
+
+## Try the live diagnosis demo
+
+```sh
+docker compose -f docker-compose.yml -f docker-compose.demo.yml up --build
+curl -X POST http://127.0.0.1:8000/api/live/investigate/web
+```
+
+The telemetry comes from a simulator, so the data is synthetic. It injects a database
+connection fault; the diagnosis should trace `database -> payments -> web`.
+Start with `FAULT=none` to see a healthy platform.
