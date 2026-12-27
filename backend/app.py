@@ -130,8 +130,10 @@ def integrations():
                            ("Jaeger", "traces"), ("OpenTelemetry", "traces"))]}
 
 @app.get("/api/history")
-def list_history(component: str | None = None, limit: int = Query(default=100, ge=1, le=500)):
+def list_history(component: str | None = None, status: str | None = None, limit: int = Query(default=100, ge=1, le=500)):
     items = history.for_component(component) if component else history.all()
+    if status:
+        items = [item for item in items if item["status"] == status]
     return {"items": items[-limit:], "total": len(items)}
 
 @app.post("/api/detect")
