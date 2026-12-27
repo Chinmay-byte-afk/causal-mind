@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field, FiniteFloat
 
 from causalmind.core import investigate
 from causalmind.detection import detect
+from causalmind.export import router as export_router
 from causalmind.history import IncidentHistory
 from causalmind.live import router as live_router
 from causalmind.report import to_markdown
@@ -138,6 +139,7 @@ def markdown_report(fixture_name: str):
 app.state.history = history
 app.include_router(live_router)
 app.include_router(summary_router)
+app.include_router(export_router)
 
 @app.get("/api/history/{incident_id}")
 def history_entry(incident_id: str):
