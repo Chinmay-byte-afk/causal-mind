@@ -1,0 +1,21 @@
+import httpx
+from fastapi.testclient import TestClient
+
+from app import app
+from causalmind import live
+from causalmind.connectors.jaeger import failure_origins
+from demo_controller.simulator import app as simulator
+
+
+def span(span_id, process, parent=None, error=True):
+    return {"spanID": span_id, "processID": process, "startTime": 2_000_000,
+            "references": [{"refType": "CHILD_OF", "spanID": parent}] if parent else [],
+            "tags": [{"key": "error", "value": error}]}
+
+
+def test_only_the_deepest_failed_span_is_an_origin():
+    body = {"data": [{"spans": [span("a", "p1"), span("b", "p2", parent="a")],
+                      "processes": {"p1": {"serviceName": "web"}, "p2": {"serviceName": "db"}}}]}
+    client = httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(200, json=body)),
+                          base_url="http://t")
+    assert failure_origins(client, "web", 0, 9) == [(2_000_000, "db")]
