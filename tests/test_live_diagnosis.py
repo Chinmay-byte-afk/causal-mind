@@ -27,3 +27,10 @@ def test_upstream_follows_the_chain_and_survives_cycles():
     edges = [{"from": "db", "to": "pay"}, {"from": "pay", "to": "web"},
              {"from": "web", "to": "db"}, {"from": "mail", "to": "other"}]
     assert upstream(edges, "web") == ["web", "pay", "db"]
+
+
+def test_metric_onset_is_where_the_rise_began():
+    from causalmind.evidence_builder import metric_evidence
+    values = [1, 2, 1, 2, 1, 2, 40, 45, 50]
+    item = metric_evidence("db", [(i * 30, v) for i, v in enumerate(values)])
+    assert item["stance"] == "supports" and item["observed_at"].startswith("1970-01-01T00:03:00")
