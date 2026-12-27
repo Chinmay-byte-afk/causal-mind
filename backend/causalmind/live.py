@@ -8,7 +8,7 @@ import re
 import time
 
 import httpx
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 
 from .connectors.jaeger import dependencies
 from .connectors.loki import log_entries, log_lines
@@ -68,7 +68,7 @@ SERVICE_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,62}")
 
 
 @router.post("/investigate/{component}")
-def live_investigate(component: str):
+def live_investigate(component: str, request: Request):
     # The name is placed inside fixed queries, so only plain service names pass.
     if not SERVICE_NAME.fullmatch(component):
         raise HTTPException(422, "Invalid service name")
@@ -91,5 +91,6 @@ def live_investigate(component: str):
     report = investigate({"signal": {"component": component, "observed_at": signal["observed_at"],
                                      "incident_id": f"live-{component}-{int(end)}"},
                           "evidence": evidence, "dependencies": edges})
+    request.app.state.history.record(report)
     report["audit"] = {"mode": "live-read-only", "infrastructure_mutations": 0}
     return report

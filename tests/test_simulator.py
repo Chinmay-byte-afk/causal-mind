@@ -19,3 +19,9 @@ def test_injected_database_fault_is_traced_to_its_source(monkeypatch):
 
 def test_healthy_platform_reports_no_incident(monkeypatch):
     assert run(monkeypatch, "")["status"] == "no_incident"
+
+
+def test_live_diagnosis_is_saved_to_history(monkeypatch):
+    report = run(monkeypatch, "database")
+    saved = TestClient(app).get(f"/api/history/{report['incident_id']}").json()
+    assert saved["root_cause"] == "database"

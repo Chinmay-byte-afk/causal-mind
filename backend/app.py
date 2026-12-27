@@ -134,6 +134,7 @@ def detect_anomaly(payload: DetectionInput):
 def markdown_report(fixture_name: str):
     return to_markdown(investigate(fixture(fixture_name), historical_records=history.all()))
 
+app.state.history = history
 app.include_router(live_router)
 
 @app.get("/api/history/{incident_id}")
