@@ -9,6 +9,10 @@
          background: #f5f6f4; color: #17221d; }
   h1 { margin-bottom: 4px; }
   .muted { color: #68746e; }
+  select { font: inherit; padding: 4px 8px; border: 1px solid #c9d0cb; border-radius: 6px; }
+  .badge { border-radius: 99px; padding: 2px 10px; white-space: nowrap; }
+  .probable { background: #e3f4ea; color: #1d6b42; }
+  .other { background: #fdf0dc; color: #8a5a0a; }
   .table-wrap { overflow-x: auto; background: #fff; border: 1px solid #e3e7e4; border-radius: 10px; }
   table { width: 100%; border-collapse: collapse; }
   th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #e3e7e4; }
@@ -31,7 +35,16 @@
 </div>
 
 <h2 id="recent-title">Recent investigations</h2>
-<p><button id="all" hidden>Show all services</button></p>
+<p>
+  <label for="result">Result</label>
+  <select id="result">
+    <option value="">All results</option>
+    <option value="probable">Probable</option>
+    <option value="insufficient_evidence">Insufficient evidence</option>
+  </select>
+  <button id="all" hidden>Show all services</button>
+  <a href="/api/summary.md">Open text digest</a>
+</p>
 <div class="table-wrap">
   <table>
     <thead><tr><th>Incident</th><th>Service</th><th>Result</th><th>Root cause</th><th>Score</th></tr></thead>
@@ -57,16 +70,29 @@ async function getJson(url) {
   return response.json();
 }
 
+let selected = "";
+
+function badge(status) {
+  const tag = document.createElement("span");
+  tag.className = "badge " + (status === "probable" ? "probable" : "other");
+  tag.textContent = status.replaceAll("_", " ");
+  return tag;
+}
+
 async function showRecent(component) {
-  const query = component ? "?component=" + encodeURIComponent(component) : "";
-  const history = await getJson("/api/history" + query);
+  selected = component || "";
+  const query = new URLSearchParams();
+  if (component) query.set("component", component);
+  if ($("result").value) query.set("status", $("result").value);
+  const history = await getJson("/api/history?" + query);
   $("recent").replaceChildren();
   $("all").hidden = !component;
   $("recent-title").textContent = component ? "Investigations for " + component : "Recent investigations";
   for (const item of history.items.slice().reverse()) {
-    addRow($("recent"), [item.incident_id, item.component, item.status.replaceAll("_", " "),
+    addRow($("recent"), [item.incident_id, item.component, badge(item.status),
                          item.root_cause, item.confidence_score]);
   }
+  if (!history.items.length) addRow($("recent"), ["No matching investigations"]);
 }
 
 async function load() {
@@ -90,6 +116,7 @@ function showError(error) {
 }
 
 $("all").onclick = () => showRecent().catch(showError);
+$("result").onchange = () => showRecent(selected).catch(showError);
 load().catch(showError);
 </script>
 </body>
