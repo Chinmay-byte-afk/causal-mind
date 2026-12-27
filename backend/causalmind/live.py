@@ -16,6 +16,7 @@ from .connectors.prometheus import points, series
 from .core import investigate
 from .detection import detect
 from .evidence_builder import log_evidence, metric_evidence, upstream
+from .report import to_markdown
 
 router = APIRouter(prefix="/api/live")
 
@@ -93,5 +94,6 @@ def live_investigate(component: str, request: Request):
                           "evidence": evidence, "dependencies": edges},
                          historical_records=request.app.state.history.all())
     request.app.state.history.record(report)
+    report["report_markdown"] = to_markdown(report)
     report["audit"] = {"mode": "live-read-only", "infrastructure_mutations": 0}
     return report

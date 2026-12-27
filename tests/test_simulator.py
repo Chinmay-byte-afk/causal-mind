@@ -31,3 +31,7 @@ def test_earlier_live_incidents_raise_the_history_score(monkeypatch):
     run(monkeypatch, "database")
     monkeypatch.setattr(live.time, "time", lambda start=live.time.time(): start + 5)
     assert run(monkeypatch, "database")["score_breakdown"]["history"] > 0
+
+
+def test_live_diagnosis_includes_readable_report(monkeypatch):
+    assert "## Timeline" in run(monkeypatch, "database")["report_markdown"]
