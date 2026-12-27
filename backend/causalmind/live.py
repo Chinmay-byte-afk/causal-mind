@@ -31,7 +31,7 @@ def client_for(variable: str) -> httpx.Client:
 def guarded(call):
     try:
         return call()
-    except (httpx.HTTPError, KeyError, ValueError) as exc:
+    except (httpx.HTTPError, KeyError, ValueError, TypeError, AttributeError, IndexError) as exc:
         raise HTTPException(502, f"telemetry backend error: {type(exc).__name__}") from exc
 
 
