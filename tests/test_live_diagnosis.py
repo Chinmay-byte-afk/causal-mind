@@ -20,3 +20,10 @@ def test_loki_entries_are_oldest_first():
     body = {"data": {"result": [{"values": [["9", "b"], ["3", "a"]]}]}}
     client = mock(lambda r: httpx.Response(200, json=body))
     assert log_entries(client, "q", 0, 10) == [(3, "a"), (9, "b")]
+
+
+def test_upstream_follows_the_chain_and_survives_cycles():
+    from causalmind.evidence_builder import upstream
+    edges = [{"from": "db", "to": "pay"}, {"from": "pay", "to": "web"},
+             {"from": "web", "to": "db"}, {"from": "mail", "to": "other"}]
+    assert upstream(edges, "web") == ["web", "pay", "db"]
