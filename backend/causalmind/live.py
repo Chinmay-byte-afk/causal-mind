@@ -4,15 +4,18 @@ URLs come from the environment and queries are fixed here, so callers cannot
 supply an address or a query expression.
 """
 import os
+import re
 import time
 
 import httpx
 from fastapi import APIRouter, HTTPException
 
 from .connectors.jaeger import dependencies
-from .connectors.loki import log_lines
-from .connectors.prometheus import series
+from .connectors.loki import log_entries, log_lines
+from .connectors.prometheus import points, series
+from .core import investigate
 from .detection import detect
+from .evidence_builder import log_evidence, metric_evidence, upstream
 
 router = APIRouter(prefix="/api/live")
 
@@ -59,3 +62,34 @@ def live_error_logs():
     with client_for("LOKI_URL") as client:
         return {"items": guarded(lambda: log_lines(client, '{job=~".+"} |~ "(?i)error|timeout"',
                                                    end - 900 * 10**9, end))}
+
+
+SERVICE_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,62}")
+
+
+@router.post("/investigate/{component}")
+def live_investigate(component: str):
+    # The name is placed inside fixed queries, so only plain service names pass.
+    if not SERVICE_NAME.fullmatch(component):
+        raise HTTPException(422, "Invalid service name")
+    end = time.time()
+    with client_for("JAEGER_URL") as jaeger, client_for("PROMETHEUS_URL") as prometheus, \
+            client_for("LOKI_URL") as loki:
+        edges = guarded(lambda: dependencies(jaeger, int(end * 1000)))
+        evidence = []
+        for name in upstream(edges, component)[:20]:
+            query = f'sum(rate(http_requests_total{{service="{name}",status=~"5.."}}[1m]))'
+            metric = metric_evidence(name, guarded(lambda: points(prometheus, query, end - 900, end)))
+            logs = log_evidence(name, guarded(lambda: log_entries(
+                loki, f'{{service="{name}"}} |~ "(?i)error|timeout"',
+                int((end - 900) * 1e9), int(end * 1e9))))
+            evidence += [item for item in (metric, logs) if item]
+    signal = next((e for e in evidence if e["component"] == component
+                   and e["type"] == "metric" and e["stance"] == "supports"), None)
+    if signal is None:
+        return {"status": "no_incident", "component": component, "evidence": evidence}
+    report = investigate({"signal": {"component": component, "observed_at": signal["observed_at"],
+                                     "incident_id": f"live-{component}-{int(end)}"},
+                          "evidence": evidence, "dependencies": edges})
+    report["audit"] = {"mode": "live-read-only", "infrastructure_mutations": 0}
+    return report

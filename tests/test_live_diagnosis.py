@@ -34,3 +34,32 @@ def test_metric_onset_is_where_the_rise_began():
     values = [1, 2, 1, 2, 1, 2, 40, 45, 50]
     item = metric_evidence("db", [(i * 30, v) for i, v in enumerate(values)])
     assert item["stance"] == "supports" and item["observed_at"].startswith("1970-01-01T00:03:00")
+
+
+def backend(rising):
+    def handle(request):
+        path, params = request.url.path, str(request.url.params)
+        if path == "/api/dependencies":
+            return httpx.Response(200, json={"data": [{"parent": "web", "child": "db"}]})
+        if "loki" in path:
+            found = [["1000000000", "connection timeout"]] if "db" in params and rising else []
+            return httpx.Response(200, json={"data": {"result": [{"values": found}]}})
+        values = [1, 2, 1, 2, 1, 2, 40, 45] if rising else [1, 2, 1, 2, 1, 2, 1, 2]
+        return httpx.Response(200, json={"data": {"result": [
+            {"values": [[i * 30, str(v)] for i, v in enumerate(values)]}]}})
+    return lambda _: mock(handle)
+
+
+def test_live_diagnosis_names_the_upstream_service(monkeypatch):
+    monkeypatch.setattr(live, "client_for", backend(True))
+    report = TestClient(app).post("/api/live/investigate/web").json()
+    assert report["root_cause"]["component"] == "db" and report["causal_chain"] == ["db", "web"]
+
+
+def test_steady_service_is_not_diagnosed(monkeypatch):
+    monkeypatch.setattr(live, "client_for", backend(False))
+    assert TestClient(app).post("/api/live/investigate/web").json()["status"] == "no_incident"
+
+
+def test_query_injection_in_service_name_is_refused():
+    assert TestClient(app).post('/api/live/investigate/a"}or').status_code == 422
